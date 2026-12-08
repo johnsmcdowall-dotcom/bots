@@ -413,7 +413,9 @@ export const seedProducts: Product[] = [
     imageUrl: "placeholder:sides:0",
     dietary: [],
     allergens: ["gluten", "dairy", "nuts"],
-    soldOut: false,
+    // Not currently offered — only Pulled Pork and Chicken Tikka sandwiches
+    // are on the menu for now. Kept (not deleted) since this may come back.
+    soldOut: true,
     featured: true,
     popular: false,
     isNew: false,
@@ -432,7 +434,8 @@ export const seedProducts: Product[] = [
     imageUrl: "placeholder:sides:1",
     dietary: ["vegetarian"],
     allergens: ["gluten", "dairy", "nuts"],
-    soldOut: false,
+    // Not currently offered — see Mortadella & Burrata above.
+    soldOut: true,
     featured: false,
     popular: false,
     isNew: false,
@@ -451,7 +454,8 @@ export const seedProducts: Product[] = [
     imageUrl: "placeholder:sides:0",
     dietary: [],
     allergens: ["gluten", "dairy", "eggs"],
-    soldOut: false,
+    // Not currently offered — see Mortadella & Burrata above.
+    soldOut: true,
     featured: false,
     popular: false,
     isNew: false,
