@@ -4,11 +4,11 @@ import type { BusinessSettings } from "@/lib/types";
 
 const TILES = [
   { src: "/images/real/pizza-vegetarian.jpg", alt: "Vegetarian pizza fresh from the oven" },
-  { src: "/images/real/oven-flame-2.jpg", alt: "The oven at full heat" },
-  { src: "/images/real/pizza-special-2.jpg", alt: "This week's special" },
+  { src: "/images/real/oven-flame-2.jpg", alt: "Our hand-tiled woodfired oven" },
+  { src: "/images/real/pizza-special-2.jpg", alt: "Chicken tikka pizza, fresh from the oven" },
   { src: "/images/real/trailer-interior.jpg", alt: "Inside the Piccolo trailer" },
-  { src: "/images/real/pizza-special-4.jpg", alt: "Fresh out of the oven" },
-  { src: "/images/real/oven-flame-1.jpg", alt: "Woodfired flame" },
+  { src: "/images/real/pizza-special-4.jpg", alt: "Piccolo out and about" },
+  { src: "/images/real/oven-flame-1.jpg", alt: "Firing a pizza in the woodfired oven" },
 ];
 
 export function InstagramGallery({ business }: { business: BusinessSettings }) {
