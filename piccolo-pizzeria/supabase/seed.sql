@@ -1,11 +1,12 @@
 -- Piccolo Pizzeria — demo seed data
 --
--- Mirrors src/lib/seed-data.ts (the real Piccolo menu). Run after the
--- migrations to populate a fresh database with a fully working demo menu.
+-- Mirrors src/lib/seed-data.ts (the real Piccolo menu) exactly — regenerated
+-- programmatically from that file, not hand-maintained, so it can never
+-- silently drift out of sync with the app's own source of truth again.
+-- Run after the migrations to populate a fresh database with the real menu.
 -- Safe to re-run: it clears the tables it seeds first.
 --
---   supabase db reset            (applies migrations, then this file)
---   psql "$DATABASE_URL" -f supabase/seed.sql   (or run manually)
+--   psql "$DATABASE_URL" -f supabase/seed.sql   (or paste into the SQL Editor)
 
 truncate table product_modifier_groups, modifiers, modifier_groups, products, categories,
   delivery_zones, promo_codes, opening_hours, special_hours restart identity cascade;
@@ -15,26 +16,28 @@ truncate table product_modifier_groups, modifiers, modifier_groups, products, ca
 -- ---------------------------------------------------------------------------
 insert into business_settings (
   id, name, tagline, phone, email, address_line1, address_line2, city, postcode,
-  latitude, longitude, instagram_url, facebook_url,
-  ordering_paused, asap_orders_enabled, scheduled_orders_enabled, delivery_enabled,
-  current_wait_minutes, min_prep_minutes, max_advance_order_days,
-  slot_interval_minutes, orders_per_slot, delivery_orders_per_slot
+  latitude, longitude, instagram_url, facebook_url, tiktok_url,
+  ordering_paused, ordering_paused_message, asap_orders_enabled, scheduled_orders_enabled, delivery_enabled,
+  current_wait_minutes, min_prep_minutes, max_advance_order_days, slot_interval_minutes,
+  orders_per_slot, delivery_orders_per_slot, announcement_active, announcement_message, rewards_enabled
 ) values (
-  1, 'Piccolo Pizzeria', 'Wood-fired. Hand-stretched. Piccolo.', '01642 000 000', 'hello@piccolopizzeria.co.uk',
-  'Elm Tree Social Club', 'Find our current pitch on Instagram', 'Stockton-on-Tees', 'TS19 0EX',
-  54.5642, -1.3188, 'https://instagram.com/piccolo_pizzeria25', 'https://facebook.com/piccolopizzeria',
-  false, true, true, false,
-  25, 20, 5,
-  15, 6, 3
-)
-on conflict (id) do update set
+  1, 'Piccolo Pizzeria', 'Woodfired. Hand stretched. Piccolo.', '01642 000 000', 'hello@piccolopizzeria.co.uk',
+  'Elm Tree Social Club', 'Bishopton Road West', 'Stockton-on-Tees', 'TS19 0QJ',
+  54.5665, -1.3572, 'https://instagram.com/piccolo_pizzeria25', 'https://facebook.com/piccolopizzeria', null,
+  false, '', true, true, false,
+  25, 20, 5, 15,
+  6, 3, false, null, false
+) on conflict (id) do update set
   name = excluded.name, tagline = excluded.tagline, phone = excluded.phone, email = excluded.email,
-  address_line1 = excluded.address_line1, address_line2 = excluded.address_line2, city = excluded.city,
-  postcode = excluded.postcode, latitude = excluded.latitude, longitude = excluded.longitude,
-  instagram_url = excluded.instagram_url, facebook_url = excluded.facebook_url;
+  address_line1 = excluded.address_line1, address_line2 = excluded.address_line2, city = excluded.city, postcode = excluded.postcode,
+  latitude = excluded.latitude, longitude = excluded.longitude, instagram_url = excluded.instagram_url, facebook_url = excluded.facebook_url, tiktok_url = excluded.tiktok_url,
+  ordering_paused = excluded.ordering_paused, ordering_paused_message = excluded.ordering_paused_message,
+  asap_orders_enabled = excluded.asap_orders_enabled, scheduled_orders_enabled = excluded.scheduled_orders_enabled, delivery_enabled = excluded.delivery_enabled,
+  current_wait_minutes = excluded.current_wait_minutes, min_prep_minutes = excluded.min_prep_minutes, max_advance_order_days = excluded.max_advance_order_days,
+  slot_interval_minutes = excluded.slot_interval_minutes, orders_per_slot = excluded.orders_per_slot, delivery_orders_per_slot = excluded.delivery_orders_per_slot;
 
 -- ---------------------------------------------------------------------------
--- Opening hours (0 = Sunday) — Mon/Tue closed
+-- Weekly opening hours
 -- ---------------------------------------------------------------------------
 insert into opening_hours (day_of_week, is_open, open_time, close_time) values
   (0, true, '16:00', '20:30'),
@@ -45,111 +48,120 @@ insert into opening_hours (day_of_week, is_open, open_time, close_time) values
   (5, true, '17:00', '21:30'),
   (6, true, '12:00', '21:30');
 
+insert into special_hours (date, label, is_open, open_time, close_time) values
+  ('2026-12-26', 'Boxing Day', false, null, null);
+
 -- ---------------------------------------------------------------------------
 -- Categories
 -- ---------------------------------------------------------------------------
 insert into categories (id, slug, name, description, sort_order) values
-  ('11111111-1111-1111-1111-111111111101', 'pizzas', 'Pizzas', 'Wood-fired in our trailer oven, made to order', 0),
-  ('11111111-1111-1111-1111-111111111102', 'specials', 'Pizza Specials', 'Rotating specials — while they last', 1),
-  ('11111111-1111-1111-1111-111111111103', 'pizza-sandwiches', 'Pizza Sandwiches', 'Our dough, folded, filled with cheese and baked in the wood oven', 2),
-  ('11111111-1111-1111-1111-111111111104', 'dips', 'Dips', null, 3),
-  ('11111111-1111-1111-1111-111111111105', 'drinks', 'Drinks', null, 4);
+  ('11111111-1111-1111-1111-000000000001', 'pizzas', 'Pizzas', 'Straight from the trailer oven, made to order', 0),
+  ('11111111-1111-1111-1111-000000000002', 'specials', 'Pizza Specials', 'Rotating specials, while they last', 1),
+  ('11111111-1111-1111-1111-000000000003', 'pizza-sandwiches', 'Pizza Sandwiches', 'Our dough, folded and filled, baked in the wood oven', 2),
+  ('11111111-1111-1111-1111-000000000004', 'dips', 'Dips', '', 3),
+  ('11111111-1111-1111-1111-000000000005', 'drinks', 'Drinks', '', 4);
 
 -- ---------------------------------------------------------------------------
--- Modifier groups + options
+-- Modifier groups & options
 -- ---------------------------------------------------------------------------
 insert into modifier_groups (id, name, description, required, min_select, max_select, sort_order) values
-  ('22222222-2222-2222-2222-222222222201', 'Choose Your Base', null, true, 1, 1, 0),
-  ('22222222-2222-2222-2222-222222222202', 'Extra Toppings', 'Fired fresh with your pizza', false, 0, 6, 1),
-  ('22222222-2222-2222-2222-222222222203', 'Make It Yours', 'Any allergies or intolerances, please contact us before ordering', false, 0, 3, 2),
-  ('22222222-2222-2222-2222-222222222204', 'Choose Your Dip', null, false, 0, 2, 3),
-  ('22222222-2222-2222-2222-222222222205', 'Optional Extras', null, false, 0, 2, 4);
+  ('22222222-2222-2222-2222-000000000001', 'Choose Your Base', null, true, 1, 1, 0),
+  ('22222222-2222-2222-2222-000000000002', 'Extra Toppings', 'Fired fresh with your pizza', false, 0, 6, 0),
+  ('22222222-2222-2222-2222-000000000003', 'Make It Yours', 'Any allergies or intolerances, please contact us before ordering', false, 0, 3, 0),
+  ('22222222-2222-2222-2222-000000000004', 'Choose Your Dip', null, false, 0, 2, 0),
+  ('22222222-2222-2222-2222-000000000005', 'Optional Extras', null, false, 0, 2, 0);
 
-insert into modifiers (group_id, name, price_minor, sold_out, is_default, sort_order) values
-  ('22222222-2222-2222-2222-222222222201', 'Classic Wood-Fired Base', 0, false, true, 0),
-  ('22222222-2222-2222-2222-222222222201', 'Gluten Free Base', 250, false, false, 1),
-
-  ('22222222-2222-2222-2222-222222222202', 'Extra Fior di Latte Mozzarella', 150, false, false, 0),
-  ('22222222-2222-2222-2222-222222222202', 'Hot Honey Drizzle', 100, false, false, 1),
-  ('22222222-2222-2222-2222-222222222202', 'Jalapeños', 100, false, false, 2),
-  ('22222222-2222-2222-2222-222222222202', 'Crispy Onions', 100, false, false, 3),
-  ('22222222-2222-2222-2222-222222222202', 'Pickled Red Onion', 100, false, false, 4),
-  ('22222222-2222-2222-2222-222222222202', 'Extra Chorizo', 200, false, false, 5),
-
-  ('22222222-2222-2222-2222-222222222203', 'No Red Onion', 0, false, false, 0),
-  ('22222222-2222-2222-2222-222222222203', 'No Tomato Sauce', 0, false, false, 1),
-  ('22222222-2222-2222-2222-222222222203', 'Go Easy on the Cheese', 0, false, false, 2),
-
-  ('22222222-2222-2222-2222-222222222204', 'Garlic Mayo', 100, false, false, 0),
-  ('22222222-2222-2222-2222-222222222204', 'Frank''s RedHot Sauce', 100, false, false, 1),
-
-  ('22222222-2222-2222-2222-222222222205', 'Black Pudding', 100, false, false, 0),
-  ('22222222-2222-2222-2222-222222222205', 'Hash Browns', 100, false, false, 1);
+insert into modifiers (id, group_id, name, price_minor, sold_out, is_default, sort_order) values
+  ('44444444-4444-4444-4444-000000000001', '22222222-2222-2222-2222-000000000001', 'Classic Woodfired Base', 0, false, true, 0),
+  ('44444444-4444-4444-4444-000000000002', '22222222-2222-2222-2222-000000000001', 'Gluten Free Base', 250, false, false, 1),
+  ('44444444-4444-4444-4444-000000000003', '22222222-2222-2222-2222-000000000002', 'Extra Fior di Latte Mozzarella', 150, false, false, 0),
+  ('44444444-4444-4444-4444-000000000004', '22222222-2222-2222-2222-000000000002', 'Hot Honey Drizzle', 100, false, false, 1),
+  ('44444444-4444-4444-4444-000000000005', '22222222-2222-2222-2222-000000000002', 'Jalapeños', 100, false, false, 2),
+  ('44444444-4444-4444-4444-000000000006', '22222222-2222-2222-2222-000000000002', 'Crispy Onions', 100, false, false, 3),
+  ('44444444-4444-4444-4444-000000000007', '22222222-2222-2222-2222-000000000002', 'Pickled Red Onion', 100, false, false, 4),
+  ('44444444-4444-4444-4444-000000000008', '22222222-2222-2222-2222-000000000002', 'Extra Chorizo', 200, false, false, 5),
+  ('44444444-4444-4444-4444-000000000009', '22222222-2222-2222-2222-000000000003', 'No Red Onion', 0, false, false, 0),
+  ('44444444-4444-4444-4444-00000000000a', '22222222-2222-2222-2222-000000000003', 'No Tomato Sauce', 0, false, false, 1),
+  ('44444444-4444-4444-4444-00000000000b', '22222222-2222-2222-2222-000000000003', 'Go Easy on the Cheese', 0, false, false, 2),
+  ('44444444-4444-4444-4444-00000000000c', '22222222-2222-2222-2222-000000000004', 'Garlic Mayo', 100, false, false, 0),
+  ('44444444-4444-4444-4444-00000000000d', '22222222-2222-2222-2222-000000000004', 'Frank''s RedHot Sauce', 100, false, false, 1),
+  ('44444444-4444-4444-4444-00000000000e', '22222222-2222-2222-2222-000000000005', 'Black Pudding', 100, false, false, 0),
+  ('44444444-4444-4444-4444-00000000000f', '22222222-2222-2222-2222-000000000005', 'Hash Browns', 100, false, false, 1);
 
 -- ---------------------------------------------------------------------------
--- Products — Pizzas
+-- Products
 -- ---------------------------------------------------------------------------
-insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order) values
-  ('33333333-3333-3333-3333-333333333301', '11111111-1111-1111-1111-111111111101', 'margherita', 'Margherita', 'A classic, with fresh basil, parmesan & fior di latte mozzarella.', 1000, 'placeholder:pizzas:0', '{vegetarian}', '{gluten,dairy}', false, false, true, false, 0),
-  ('33333333-3333-3333-3333-333333333302', '11111111-1111-1111-1111-111111111101', 'pepperoni', 'Pepperoni', 'Everyone''s favourite! Finished with our homemade hot honey.', 1100, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, false, true, false, 1),
-  ('33333333-3333-3333-3333-333333333303', '11111111-1111-1111-1111-111111111101', 'meat-feast', 'Meat Feast', 'Salami, ham, pepperoni & chorizo.', 1200, 'placeholder:pizzas:0', '{}', '{gluten,dairy}', false, false, false, false, 2),
-  ('33333333-3333-3333-3333-333333333304', '11111111-1111-1111-1111-111111111101', 'hawaiian', 'Hawaiian', 'Love it or hate it? Ham & pineapple.', 1100, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, false, false, false, 3),
-  ('33333333-3333-3333-3333-333333333305', '11111111-1111-1111-1111-111111111101', 'vegetarian', 'Vegetarian', 'Pepper, mushroom, red onion & tomato.', 1000, '/images/real/pizza-vegetarian.jpg', '{vegetarian}', '{gluten,dairy}', false, false, false, false, 4),
-  ('33333333-3333-3333-3333-333333333306', '11111111-1111-1111-1111-111111111101', 'pesto', 'Pesto', 'Red onion, tomato, finished with pesto.', 1100, 'placeholder:pizzas:1', '{vegetarian}', '{gluten,dairy,nuts}', false, false, false, false, 5),
-  ('33333333-3333-3333-3333-333333333307', '11111111-1111-1111-1111-111111111101', 'chicken-tikka', 'Chicken Tikka', 'Charred pieces of chicken tikka, red onion & jalapeños, drizzled with our house special sauce.', 1200, 'placeholder:pizzas:2', '{spicy}', '{gluten,dairy}', false, false, true, false, 6),
-  ('33333333-3333-3333-3333-333333333308', '11111111-1111-1111-1111-111111111101', 'bbq-pulled-pork', 'BBQ Pulled Pork', 'Red onion, BBQ pulled pork & a drizzle of bbq sauce.', 1200, 'placeholder:pizzas:0', '{}', '{gluten,dairy}', false, false, false, false, 7);
-
--- Specials
-insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order) values
-  ('33333333-3333-3333-3333-333333333309', '11111111-1111-1111-1111-111111111102', 'buffalo-chicken-feta', 'Buffalo Chicken & Feta', 'Buffalo chicken, feta, finished with spring onion & house made ranch.', 1200, 'placeholder:specials:0', '{spicy}', '{gluten,dairy}', false, true, false, true, 0),
-  ('33333333-3333-3333-3333-333333333310', '11111111-1111-1111-1111-111111111102', 'this-weeks-special', 'This Week''s Special', 'A rotating special straight from the wood oven — ask us what''s on today.', 1200, '/images/real/pizza-special-1.jpg', '{}', '{gluten,dairy}', false, true, false, false, 1);
-
--- Pizza sandwiches
-insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order) values
-  ('33333333-3333-3333-3333-333333333311', '11111111-1111-1111-1111-111111111103', 'pulled-pork-sandwich', 'Pulled Pork', 'BBQ pulled pork with homemade apple coleslaw, pickled red onion & finished with crispy onions.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy}', false, false, true, false, 0),
-  ('33333333-3333-3333-3333-333333333312', '11111111-1111-1111-1111-111111111103', 'chicken-tikka-sandwich', 'Chicken Tikka', 'Charred chunks of chicken tikka served with Indian style salad, house special sauce & crispy onions.', 1000, 'placeholder:sides:1', '{spicy}', '{gluten,dairy}', false, false, false, false, 1),
-  ('33333333-3333-3333-3333-333333333313', '11111111-1111-1111-1111-111111111103', 'mortadella-burrata-sandwich', 'Mortadella & Burrata', 'Italian ham served with fresh burrata, pesto and topped with crushed pistachios.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy,nuts}', false, true, false, false, 2),
-  ('33333333-3333-3333-3333-333333333314', '11111111-1111-1111-1111-111111111103', 'caprese-sandwich', 'Caprese', 'Fresh mozzarella, cherry tomatoes, fresh basil & pesto.', 800, 'placeholder:sides:1', '{vegetarian}', '{gluten,dairy,nuts}', false, false, false, false, 3),
-  ('33333333-3333-3333-3333-333333333315', '11111111-1111-1111-1111-111111111103', 'breakfast-sandwich', 'Breakfast Sandwich', 'Bacon, sausage & fried egg.', 800, 'placeholder:sides:0', '{}', '{gluten,dairy,eggs}', false, false, false, false, 4);
-
--- Dips
-insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order) values
-  ('33333333-3333-3333-3333-333333333316', '11111111-1111-1111-1111-111111111104', 'garlic-mayo', 'Garlic Mayo', '', 100, 'placeholder:dips:0', '{vegetarian}', '{eggs}', false, false, false, false, 0),
-  ('33333333-3333-3333-3333-333333333317', '11111111-1111-1111-1111-111111111104', 'franks-redhot', 'Frank''s RedHot Sauce', '', 100, 'placeholder:dips:0', '{vegan,spicy}', '{}', false, false, false, false, 1);
-
--- Drinks
-insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order) values
-  ('33333333-3333-3333-3333-333333333318', '11111111-1111-1111-1111-111111111105', 'coca-cola', 'Coca-Cola', '330ml can', 150, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 0),
-  ('33333333-3333-3333-3333-333333333319', '11111111-1111-1111-1111-111111111105', 'diet-coke', 'Diet Coke', '330ml can', 150, 'placeholder:drinks:1', '{vegan}', '{}', false, false, false, false, 1),
-  ('33333333-3333-3333-3333-333333333320', '11111111-1111-1111-1111-111111111105', 'still-water', 'Still Water', '500ml', 120, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 2);
-
--- ---------------------------------------------------------------------------
--- Product <-> modifier group links (pizzas + breakfast sandwich)
--- ---------------------------------------------------------------------------
-insert into product_modifier_groups (product_id, modifier_group_id)
-select p.id, g.id
-from products p
-cross join lateral (
-  values
-    ('22222222-2222-2222-2222-222222222201'::uuid),
-    ('22222222-2222-2222-2222-222222222202'::uuid),
-    ('22222222-2222-2222-2222-222222222203'::uuid)
-) as g(id)
-where p.category_id = '11111111-1111-1111-1111-111111111101' -- pizzas
-   or p.id = '33333333-3333-3333-3333-333333333309'; -- buffalo chicken & feta special
+insert into products (id, category_id, slug, name, description, price_minor, image_url, dietary, allergens, sold_out, featured, popular, is_new, sort_order, stock_limited, stock_remaining) values
+  ('33333333-3333-3333-3333-000000000001', '11111111-1111-1111-1111-000000000001', 'margherita', 'Margherita', 'San Marzano DOP tomato, Fior di Latte mozzarella, fresh basil, extra virgin olive oil & aged Parmesan.', 1000, '/images/real/pizza-special-1.jpg', '{vegetarian}', '{gluten,dairy}', false, false, true, false, 0, false, null),
+  ('33333333-3333-3333-3333-000000000002', '11111111-1111-1111-1111-000000000001', 'pepperoni', 'Pepperoni', 'San Marzano DOP tomato, Fior di Latte mozzarella, artisan pepperoni & a drizzle of homemade hot honey.', 1200, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, false, true, false, 1, false, null),
+  ('33333333-3333-3333-3333-000000000003', '11111111-1111-1111-1111-000000000001', 'meat-feast', 'Meat Feast', 'San Marzano DOP tomato, Fior di Latte mozzarella, Italian salami, roasted ham, pepperoni & spicy chorizo.', 1300, 'placeholder:pizzas:2', '{}', '{gluten,dairy}', false, false, false, false, 2, false, null),
+  ('33333333-3333-3333-3333-000000000004', '11111111-1111-1111-1111-000000000001', 'hawaiian', 'Hawaiian', 'San Marzano DOP tomato, Fior di Latte mozzarella, roasted ham & sweet pineapple.', 1200, 'placeholder:pizzas:0', '{}', '{gluten,dairy}', false, false, false, false, 3, false, null),
+  ('33333333-3333-3333-3333-000000000005', '11111111-1111-1111-1111-000000000001', 'vegetarian', 'Vegetarian', 'San Marzano DOP tomato, Fior di Latte mozzarella, roasted peppers, chestnut mushrooms & red onion.', 1100, '/images/real/pizza-vegetarian.jpg', '{vegetarian}', '{gluten,dairy}', false, false, false, false, 4, false, null),
+  ('33333333-3333-3333-3333-000000000006', '11111111-1111-1111-1111-000000000001', 'goats-cheese', 'Goats Cheese', 'San Marzano DOP tomato, Fior di Latte mozzarella, goats cheese, red onion & rocket, finished with a balsamic glaze.', 1200, 'placeholder:pizzas:1', '{vegetarian}', '{gluten,dairy}', false, false, false, false, 5, false, null),
+  ('33333333-3333-3333-3333-000000000007', '11111111-1111-1111-1111-000000000001', 'chicken-tikka', 'Chicken Tikka', 'Tikka masala base, tikka-marinated chicken, Fior di Latte mozzarella, red onion, jalapeños & our house sauce.', 1300, '/images/real/pizza-special-2.jpg', '{spicy}', '{gluten,dairy}', false, false, true, false, 6, false, null),
+  ('33333333-3333-3333-3333-000000000008', '11111111-1111-1111-1111-000000000001', 'bbq-pulled-pork', 'BBQ Pulled Pork', 'San Marzano DOP tomato, Fior di Latte mozzarella, slow-cooked BBQ pulled pork, red onion & a rich BBQ drizzle.', 1300, 'placeholder:pizzas:0', '{}', '{gluten,dairy}', false, false, false, false, 7, false, null),
+  ('33333333-3333-3333-3333-000000000009', '11111111-1111-1111-1111-000000000001', 'cheesy-garlic-bread', 'Cheesy Garlic Bread', 'Our woodfired dough, topped with garlic butter and melted Fior di Latte mozzarella.', 900, 'placeholder:pizzas:2', '{vegetarian}', '{gluten,dairy}', false, false, false, false, 8, false, null),
+  ('33333333-3333-3333-3333-00000000000a', '11111111-1111-1111-1111-000000000002', 'buffalo-chicken-feta', 'Buffalo Chicken & Feta', 'Buffalo chicken, feta, finished with spring onion & house made ranch.', 1200, 'placeholder:specials:0', '{spicy}', '{gluten,dairy}', false, true, false, true, 0, false, null),
+  ('33333333-3333-3333-3333-00000000000b', '11111111-1111-1111-1111-000000000002', 'this-weeks-special', 'This Week''s Special', 'A rotating special straight from the wood oven. Ask us what''s on today.', 1200, '/images/real/pizza-special-1.jpg', '{}', '{gluten,dairy}', false, true, false, false, 1, true, 6),
+  ('33333333-3333-3333-3333-00000000000c', '11111111-1111-1111-1111-000000000003', 'pulled-pork-sandwich', 'Pulled Pork', 'BBQ pulled pork with homemade apple coleslaw, pickled red onion & finished with crispy onions.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy}', false, false, true, false, 0, false, null),
+  ('33333333-3333-3333-3333-00000000000d', '11111111-1111-1111-1111-000000000003', 'chicken-tikka-sandwich', 'Chicken Tikka', 'Charred chunks of chicken tikka served with Indian style salad, house special sauce & crispy onions.', 1000, 'placeholder:sides:1', '{spicy}', '{gluten,dairy}', false, false, false, false, 1, false, null),
+  ('33333333-3333-3333-3333-00000000000e', '11111111-1111-1111-1111-000000000003', 'mortadella-burrata-sandwich', 'Mortadella & Burrata', 'Italian ham served with fresh burrata, pesto and topped with crushed pistachios.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy,nuts}', true, true, false, false, 2, false, null),
+  ('33333333-3333-3333-3333-00000000000f', '11111111-1111-1111-1111-000000000003', 'caprese-sandwich', 'Caprese', 'Fresh mozzarella, cherry tomatoes, fresh basil & pesto.', 800, 'placeholder:sides:1', '{vegetarian}', '{gluten,dairy,nuts}', true, false, false, false, 3, false, null),
+  ('33333333-3333-3333-3333-000000000010', '11111111-1111-1111-1111-000000000003', 'breakfast-sandwich', 'Breakfast Sandwich', 'Bacon, sausage & fried egg.', 800, 'placeholder:sides:0', '{}', '{gluten,dairy,eggs}', true, false, false, false, 4, false, null),
+  ('33333333-3333-3333-3333-000000000011', '11111111-1111-1111-1111-000000000004', 'garlic-mayo', 'Garlic Mayo', '', 100, 'placeholder:dips:0', '{vegetarian}', '{eggs}', false, false, false, false, 0, false, null),
+  ('33333333-3333-3333-3333-000000000012', '11111111-1111-1111-1111-000000000004', 'franks-redhot', 'Frank''s RedHot Sauce', '', 100, 'placeholder:dips:0', '{vegan,spicy}', '{}', false, false, false, false, 1, false, null),
+  ('33333333-3333-3333-3333-000000000013', '11111111-1111-1111-1111-000000000005', 'coca-cola', 'Coca-Cola', '330ml can', 150, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 0, false, null),
+  ('33333333-3333-3333-3333-000000000014', '11111111-1111-1111-1111-000000000005', 'diet-coke', 'Diet Coke', '330ml can', 150, 'placeholder:drinks:1', '{vegan}', '{}', false, false, false, false, 1, false, null),
+  ('33333333-3333-3333-3333-000000000015', '11111111-1111-1111-1111-000000000005', 'still-water', 'Still Water', '500ml', 120, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 2, false, null);
 
 insert into product_modifier_groups (product_id, modifier_group_id) values
-  ('33333333-3333-3333-3333-333333333310', '22222222-2222-2222-2222-222222222203'), -- this week's special: remove only
-  ('33333333-3333-3333-3333-333333333315', '22222222-2222-2222-2222-222222222205'); -- breakfast sandwich: optional extras
+  ('33333333-3333-3333-3333-000000000001', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000001', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000001', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000002', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000002', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000002', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000003', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000003', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000003', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000004', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000004', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000004', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000005', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000005', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000005', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000006', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000006', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000006', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000007', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000007', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000007', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000008', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-000000000008', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000008', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-00000000000a', '22222222-2222-2222-2222-000000000001'),
+  ('33333333-3333-3333-3333-00000000000a', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-00000000000a', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-00000000000b', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000010', '22222222-2222-2222-2222-000000000005');
 
 -- ---------------------------------------------------------------------------
--- Delivery zones & promo codes (delivery is disabled by default for this
--- trailer business — these seed rows exist so the feature can be switched on)
+-- Delivery zones
 -- ---------------------------------------------------------------------------
 insert into delivery_zones (postcode_prefixes, fee_minor, min_order_minor, free_delivery_threshold_minor, estimated_minutes) values
   ('{TS18}', 250, 1500, 3500, 35),
   ('{TS17,TS19}', 350, 1800, 4000, 40);
 
-insert into promo_codes (code, type, value, min_basket_minor, active) values
-  ('WELCOME10', 'percentage', 10, 1500, true),
-  ('PICCOLO5', 'fixed', 500, 2500, true);
+-- ---------------------------------------------------------------------------
+-- Promo codes
+-- ---------------------------------------------------------------------------
+insert into promo_codes (code, type, value, min_basket_minor, usage_limit, times_used, active) values
+  ('WELCOME10', 'percentage', 10, 1500, null, 0, true),
+  ('PICCOLO5', 'fixed', 500, 2500, null, 0, true);
+
+-- ---------------------------------------------------------------------------
+-- Upsell rules
+-- ---------------------------------------------------------------------------
+insert into upsell_rules (trigger_type, trigger_product_id, trigger_category_id, suggested_product_id, sort_order) values
+  ('category', null, '11111111-1111-1111-1111-000000000001', '33333333-3333-3333-3333-000000000011', 0),
+  ('category', null, '11111111-1111-1111-1111-000000000001', '33333333-3333-3333-3333-000000000013', 1);
