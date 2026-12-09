@@ -18,7 +18,7 @@ export function Hero({
   return (
     <section className="relative overflow-hidden bg-char-900">
       <Image
-        src="/images/real/oven-flame-1.jpg"
+        src="/images/real/oven-flame-2.jpg"
         alt=""
         fill
         priority
