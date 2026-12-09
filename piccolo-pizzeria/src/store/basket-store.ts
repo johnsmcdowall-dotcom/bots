@@ -16,9 +16,12 @@ interface BasketState {
   // checkout actually starts) and persisted alongside the rest of the
   // basket via zustand's localStorage middleware, so it survives a page
   // refresh mid-checkout — the whole point is that a refresh-and-resubmit
-  // reuses the SAME key rather than looking like a brand new order. Cleared
-  // by clear(), which only runs once an order has actually completed (see
-  // ClearBasketOnMount), so a genuinely new order later gets a fresh key.
+  // reuses the SAME key rather than looking like a brand new order. Reset to
+  // null by clear() on completion and by every mutator that changes what's
+  // actually being priced (items, method, timing, schedule, promo) — without
+  // that, editing the basket after an earlier abandoned checkout attempt
+  // would resubmit under the old id and the server would hand back that
+  // stale order's total instead of pricing the edited basket.
   checkoutAttemptId: string | null;
   addLine: (line: Omit<CartLine, "lineId">) => void;
   removeLine: (lineId: string) => void;
@@ -51,21 +54,29 @@ export const useBasketStore = create<BasketState>()(
       addLine: (line) =>
         set((state) => ({
           lines: [...state.lines, { ...line, lineId: crypto.randomUUID() }],
+          checkoutAttemptId: null,
         })),
-      removeLine: (lineId) => set((state) => ({ lines: state.lines.filter((l) => l.lineId !== lineId) })),
+      removeLine: (lineId) =>
+        set((state) => ({ lines: state.lines.filter((l) => l.lineId !== lineId), checkoutAttemptId: null })),
       updateQuantity: (lineId, quantity) =>
         set((state) => ({
           lines:
             quantity <= 0
               ? state.lines.filter((l) => l.lineId !== lineId)
               : state.lines.map((l) => (l.lineId === lineId ? { ...l, quantity } : l)),
+          checkoutAttemptId: null,
         })),
       clear: () =>
         set({ lines: [], promoCode: "", scheduledDate: null, scheduledTime: null, timing: "asap", checkoutAttemptId: null }),
-      setMethod: (method) => set({ method }),
-      setTiming: (timing) => set({ timing, ...(timing === "asap" ? { scheduledDate: null, scheduledTime: null } : {}) }),
-      setSchedule: (scheduledDate, scheduledTime) => set({ scheduledDate, scheduledTime }),
-      setPromoCode: (promoCode) => set({ promoCode }),
+      setMethod: (method) => set({ method, checkoutAttemptId: null }),
+      setTiming: (timing) =>
+        set({
+          timing,
+          checkoutAttemptId: null,
+          ...(timing === "asap" ? { scheduledDate: null, scheduledTime: null } : {}),
+        }),
+      setSchedule: (scheduledDate, scheduledTime) => set({ scheduledDate, scheduledTime, checkoutAttemptId: null }),
+      setPromoCode: (promoCode) => set({ promoCode, checkoutAttemptId: null }),
       ensureCheckoutAttemptId: () => {
         const existing = get().checkoutAttemptId;
         if (existing) return existing;
