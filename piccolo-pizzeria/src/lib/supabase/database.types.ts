@@ -40,6 +40,8 @@ export interface BusinessSettingsRow {
   asap_orders_enabled: boolean;
   scheduled_orders_enabled: boolean;
   delivery_enabled: boolean;
+  cash_on_collection_enabled: boolean;
+  cash_on_collection_max_minor: number;
   current_wait_minutes: number;
   min_prep_minutes: number;
   max_advance_order_days: number;
@@ -194,6 +196,7 @@ export interface OrderRow {
   total_minor: number;
   promo_code: string | null;
   payment_status: string;
+  payment_method: string;
   stripe_payment_intent_id: string | null;
   customer_id: string | null;
   idempotency_key: string | null;

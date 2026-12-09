@@ -56,6 +56,15 @@ export async function resolveCheckoutPayment(
   isNew: boolean,
   stripe: CheckoutStripeClient | null
 ): Promise<CheckoutResult> {
+  if (order.paymentMethod === "cash") {
+    // No payment to wait for — createPendingOrder already put this order
+    // straight into "received" status. Only the winning request sends the
+    // one-time "order received" email; a reused/duplicate request must not
+    // re-send it.
+    if (isNew) await sendOrderReceivedEmail(order);
+    return { demoMode: true, orderId: order.id, orderNumber: order.orderNumber, totalMinor: order.totalMinor };
+  }
+
   if (!stripe) {
     // Demo mode (no Stripe keys configured): only the request that actually
     // just created the order drives it to paid. A reused/duplicate request

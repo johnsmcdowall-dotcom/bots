@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
@@ -8,19 +9,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { checkoutFormSchema, type CheckoutFormValues } from "@/lib/validations/checkout";
+import { formatMoney } from "@/lib/format";
 import type { OrderMethod } from "@/lib/types";
 
 export function CheckoutForm({
   method,
   submitting,
   serverError,
+  cashOnCollectionAvailable,
+  cashOnCollectionMaxMinor,
   onSubmit,
 }: {
   method: OrderMethod;
   submitting: boolean;
   serverError: string | null;
-  onSubmit: (values: CheckoutFormValues) => void;
+  cashOnCollectionAvailable: boolean;
+  cashOnCollectionMaxMinor: number;
+  onSubmit: (values: CheckoutFormValues, paymentMethod: "card" | "cash") => void;
 }) {
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "cash">("card");
   const {
     register,
     handleSubmit,
@@ -36,7 +43,7 @@ export function CheckoutForm({
         if (method === "delivery" && (!values.addressLine1 || !values.addressPostcode)) {
           return;
         }
-        onSubmit(values);
+        onSubmit(values, cashOnCollectionAvailable ? paymentMethod : "card");
       })}
       className="space-y-6"
       noValidate
@@ -99,8 +106,39 @@ export function CheckoutForm({
         <Textarea id="notes" placeholder="Anything we should know?" className="mt-1.5" rows={2} {...register("notes")} />
       </div>
 
+      {cashOnCollectionAvailable && (
+        <div>
+          <h2 className="font-display text-lg text-char-900">Payment</h2>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("card")}
+              className={`rounded-xl border p-3 text-sm font-semibold transition-colors ${
+                paymentMethod === "card" ? "border-char-900 bg-char-900 text-cream-50" : "border-char-200 text-char-700 hover:border-char-400"
+              }`}
+            >
+              Pay by Card
+            </button>
+            <button
+              type="button"
+              onClick={() => setPaymentMethod("cash")}
+              className={`rounded-xl border p-3 text-sm font-semibold transition-colors ${
+                paymentMethod === "cash" ? "border-char-900 bg-char-900 text-cream-50" : "border-char-200 text-char-700 hover:border-char-400"
+              }`}
+            >
+              Cash on Collection
+            </button>
+          </div>
+          {paymentMethod === "cash" && (
+            <p className="mt-2 text-xs text-char-500">
+              Pay by cash when you collect your order. Not available for orders over {formatMoney(cashOnCollectionMaxMinor)}.
+            </p>
+          )}
+        </div>
+      )}
+
       <Button type="submit" size="xl" variant="accent" className="w-full" disabled={submitting}>
-        {submitting ? "Please wait…" : "Continue to Payment"}
+        {submitting ? "Please wait…" : cashOnCollectionAvailable && paymentMethod === "cash" ? "Place Order" : "Continue to Payment"}
       </Button>
     </form>
   );

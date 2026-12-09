@@ -47,6 +47,8 @@ export async function getBusinessSettings(): Promise<BusinessSettings> {
       asapOrdersEnabled: row.asap_orders_enabled,
       scheduledOrdersEnabled: row.scheduled_orders_enabled,
       deliveryEnabled: row.delivery_enabled,
+      cashOnCollectionEnabled: row.cash_on_collection_enabled,
+      cashOnCollectionMaxMinor: row.cash_on_collection_max_minor,
       currentWaitMinutes: row.current_wait_minutes,
       minPrepMinutes: row.min_prep_minutes,
       maxAdvanceOrderDays: row.max_advance_order_days,

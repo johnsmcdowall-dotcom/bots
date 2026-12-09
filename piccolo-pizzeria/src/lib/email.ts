@@ -37,6 +37,11 @@ export async function sendOrderReceivedEmail(order: OrderRecord): Promise<void> 
     .map((item) => `<li>${item.quantity}× ${item.name}${item.modifiers.length ? ` — ${item.modifiers.map((m) => m.optionName).join(", ")}` : ""}</li>`)
     .join("");
 
+  const cashNoticeHtml =
+    order.paymentMethod === "cash"
+      ? `<p style="color: #b73a2a; font-weight: bold;">Please have ${formatMoney(order.totalMinor)} ready to pay by cash when you collect your order.</p>`
+      : "";
+
   await sendEmail({
     to: order.customer.email,
     subject: `Order #${order.orderNumber} received — Piccolo Pizzeria`,
@@ -47,6 +52,7 @@ export async function sendOrderReceivedEmail(order: OrderRecord): Promise<void> 
         <p>${order.method === "delivery" ? "Delivery" : "Collection"}: <strong>${formatOrderDateTime(order.requestedTime)}</strong></p>
         <ul>${itemsHtml}</ul>
         <p style="font-size: 18px; font-weight: bold;">Total: ${formatMoney(order.totalMinor)}</p>
+        ${cashNoticeHtml}
       </div>
     `,
   });

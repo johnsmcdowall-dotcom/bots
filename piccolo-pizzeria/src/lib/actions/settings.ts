@@ -31,6 +31,8 @@ export async function updateBusinessSettingsAction(input: Partial<BusinessSettin
   if (input.asapOrdersEnabled !== undefined) patch.asap_orders_enabled = input.asapOrdersEnabled;
   if (input.scheduledOrdersEnabled !== undefined) patch.scheduled_orders_enabled = input.scheduledOrdersEnabled;
   if (input.deliveryEnabled !== undefined) patch.delivery_enabled = input.deliveryEnabled;
+  if (input.cashOnCollectionEnabled !== undefined) patch.cash_on_collection_enabled = input.cashOnCollectionEnabled;
+  if (input.cashOnCollectionMaxMinor !== undefined) patch.cash_on_collection_max_minor = input.cashOnCollectionMaxMinor;
   if (input.currentWaitMinutes !== undefined) patch.current_wait_minutes = input.currentWaitMinutes;
   if (input.minPrepMinutes !== undefined) patch.min_prep_minutes = input.minPrepMinutes;
   if (input.maxAdvanceOrderDays !== undefined) patch.max_advance_order_days = input.maxAdvanceOrderDays;

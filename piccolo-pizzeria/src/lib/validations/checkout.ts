@@ -41,6 +41,7 @@ export const checkoutRequestSchema = z
     customer: customerSchema,
     address: addressSchema.optional(),
     notes: z.string().max(280).optional(),
+    paymentMethod: z.enum(["card", "cash"]).default("card"),
     // Stable per-checkout-attempt id, generated once client-side and
     // persisted alongside the basket so it survives a page refresh. Lets
     // the server recognise "this exact attempt already happened" instead of
@@ -53,6 +54,9 @@ export const checkoutRequestSchema = z
     }
     if (val.timing === "scheduled" && (!val.scheduledDate || !val.scheduledTime)) {
       ctx.addIssue({ code: "custom", message: "Choose a collection/delivery time", path: ["scheduledTime"] });
+    }
+    if (val.paymentMethod === "cash" && val.method !== "collection") {
+      ctx.addIssue({ code: "custom", message: "Cash on collection is only available for collection orders", path: ["paymentMethod"] });
     }
   });
 

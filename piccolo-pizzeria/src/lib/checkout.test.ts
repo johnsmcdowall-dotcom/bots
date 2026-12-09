@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { resolveCheckoutPayment, type CheckoutStripeClient } from "./checkout";
 import { createPendingOrder, getOrderById } from "./data/orders";
 
-vi.mock("./email", () => ({ sendOrderReceivedEmail: vi.fn().mockResolvedValue(undefined) }));
+const { sendOrderReceivedEmail } = vi.hoisted(() => ({ sendOrderReceivedEmail: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("./email", () => ({ sendOrderReceivedEmail }));
 
-async function makeOrder(overrides: { idempotencyKey: string; totalMinor?: number }) {
+async function makeOrder(overrides: { idempotencyKey: string; totalMinor?: number; paymentMethod?: "card" | "cash" }) {
   const { order } = await createPendingOrder({
     method: "collection",
     timing: "asap",
@@ -15,6 +16,7 @@ async function makeOrder(overrides: { idempotencyKey: string; totalMinor?: numbe
     deliveryFeeMinor: 0,
     discountMinor: 0,
     totalMinor: overrides.totalMinor ?? 1000,
+    paymentMethod: overrides.paymentMethod ?? "card",
     idempotencyKey: overrides.idempotencyKey,
   });
   return order;
@@ -132,5 +134,36 @@ describe("resolveCheckoutPayment — demo mode side effects only run once per or
     // attempted a second time.
     const stillPaid = await getOrderById(order.id);
     expect(stillPaid?.paymentStatus).toBe("paid");
+  });
+});
+
+describe("resolveCheckoutPayment — cash on collection skips Stripe entirely", () => {
+  it("a brand-new cash order sends the received email once and never touches Stripe or markOrderPaid", async () => {
+    sendOrderReceivedEmail.mockClear();
+    const key = crypto.randomUUID();
+    const order = await makeOrder({ idempotencyKey: key, paymentMethod: "cash" });
+    const { client, createCalls } = fakeStripe();
+
+    const result = await resolveCheckoutPayment(order, true, client);
+
+    expect(result.demoMode).toBe(true);
+    expect(createCalls).toHaveLength(0);
+    expect(sendOrderReceivedEmail).toHaveBeenCalledTimes(1);
+    // Stays unpaid — collected (and marked paid) in person, not at checkout.
+    const stored = await getOrderById(order.id);
+    expect(stored?.paymentStatus).toBe("pending");
+    expect(stored?.status).toBe("received");
+  });
+
+  it("a reused/duplicate cash order (isNew: false) never re-sends the received email", async () => {
+    sendOrderReceivedEmail.mockClear();
+    const key = crypto.randomUUID();
+    const order = await makeOrder({ idempotencyKey: key, paymentMethod: "cash" });
+
+    await resolveCheckoutPayment(order, true, null);
+    expect(sendOrderReceivedEmail).toHaveBeenCalledTimes(1);
+
+    await resolveCheckoutPayment(order, false, null);
+    expect(sendOrderReceivedEmail).toHaveBeenCalledTimes(1);
   });
 });

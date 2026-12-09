@@ -61,7 +61,11 @@ export async function getBookedCounts(dateISO: string, method: OrderMethod): Pro
       const counts: Record<string, number> = {};
       for (const order of memoryOrders.values()) {
         if (order.method !== method || order.status === "cancelled") continue;
-        if (order.paymentStatus === "pending" && order.createdAt < pendingCutoff) continue;
+        // Only a still-awaiting-Stripe order can be abandoned this way — a
+        // cash order is confirmed the instant it's created (see
+        // createPendingOrder) and must always hold its slot regardless of
+        // how long payment_status stays 'pending' until collection.
+        if (order.status === "pending_payment" && order.createdAt < pendingCutoff) continue;
         if (order.requestedTime < dayStart || order.requestedTime >= dayEnd) continue;
         const time = londonHHMM(new Date(order.requestedTime));
         counts[time] = (counts[time] ?? 0) + 1;
@@ -76,7 +80,7 @@ export async function getBookedCounts(dateISO: string, method: OrderMethod): Pro
       .neq("status", "cancelled")
       .gte("requested_time", dayStart)
       .lt("requested_time", dayEnd)
-      .or(`payment_status.neq.pending,created_at.gte.${pendingCutoff}`);
+      .or(`status.neq.pending_payment,created_at.gte.${pendingCutoff}`);
     if (error || !data) return {};
 
     const counts: Record<string, number> = {};
@@ -109,6 +113,7 @@ export interface CreatePendingOrderInput {
   discountMinor: number;
   totalMinor: number;
   promoCode?: string;
+  paymentMethod: "card" | "cash";
   // Stable per-checkout-attempt id from the client (see checkoutRequestSchema).
   // The single source of truth for "has this exact attempt already been
   // handled" — see the isNew flag on the return value.
@@ -133,7 +138,11 @@ export async function createPendingOrder(input: CreatePendingOrderInput): Promis
   const order: OrderRecord = {
     id: crypto.randomUUID(),
     orderNumber: generateOrderNumber(),
-    status: "pending_payment",
+    // A card order waits here for Stripe to confirm payment (see
+    // resolveCheckoutPayment / the webhook). A cash order has no payment
+    // step to wait for — it's a real, confirmed order the instant it's
+    // created, so it goes straight to "received".
+    status: input.paymentMethod === "cash" ? "received" : "pending_payment",
     method: input.method,
     timing: input.timing,
     requestedTime: input.requestedTime,
@@ -148,6 +157,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput): Promis
     totalMinor: input.totalMinor,
     promoCode: input.promoCode,
     paymentStatus: "pending",
+    paymentMethod: input.paymentMethod,
   };
 
   const supabase = getSupabaseAdminClient();
@@ -188,6 +198,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput): Promis
     total_minor: order.totalMinor,
     promo_code: order.promoCode ?? null,
     payment_status: order.paymentStatus,
+    payment_method: order.paymentMethod,
     idempotency_key: input.idempotencyKey,
   });
   if (orderError) {
@@ -313,6 +324,7 @@ function mapRowToOrder(row: OrderRow, items: OrderItemRow[], modifiers: OrderIte
     totalMinor: row.total_minor,
     promoCode: row.promo_code ?? undefined,
     paymentStatus: row.payment_status as OrderRecord["paymentStatus"],
+    paymentMethod: row.payment_method as OrderRecord["paymentMethod"],
     stripePaymentIntentId: row.stripe_payment_intent_id ?? undefined,
   };
 }
@@ -448,6 +460,22 @@ export async function markOrderPaid(orderId: string): Promise<boolean> {
   }
 
   return true;
+}
+
+/**
+ * Staff confirm cash in hand at pickup — the one case where a human, not a
+ * webhook, is the source of truth for payment. Deliberately doesn't touch
+ * `status`: a cash order is already "received" (or further along) from the
+ * moment it's created, this only closes out the payment side.
+ */
+export async function markOrderCashCollected(orderId: string): Promise<void> {
+  const supabase = getSupabaseAdminClient();
+  if (!supabase) {
+    const order = memoryOrders.get(orderId);
+    if (order) order.paymentStatus = "paid";
+    return;
+  }
+  await supabase.from("orders").update({ payment_status: "paid" }).eq("id", orderId);
 }
 
 export async function markOrderPaymentFailed(orderId: string): Promise<void> {

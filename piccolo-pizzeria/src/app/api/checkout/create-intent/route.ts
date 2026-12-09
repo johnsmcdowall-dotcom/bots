@@ -9,6 +9,7 @@ import { generateSlots } from "@/lib/slots";
 import { getStripeClient } from "@/lib/stripe";
 import { resolveCheckoutPayment } from "@/lib/checkout";
 import { londonWallTimeToUTC } from "@/lib/timezone";
+import { formatMoney } from "@/lib/format";
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -100,6 +101,18 @@ export async function POST(request: NextRequest) {
     throw err;
   }
 
+  if (input.paymentMethod === "cash") {
+    if (!business.cashOnCollectionEnabled) {
+      return NextResponse.json({ error: "Cash on collection isn't available right now. Please pay by card." }, { status: 409 });
+    }
+    if (priced.totalMinor > business.cashOnCollectionMaxMinor) {
+      return NextResponse.json(
+        { error: `Cash on collection is only available for orders up to ${formatMoney(business.cashOnCollectionMaxMinor)}. Please pay by card.` },
+        { status: 409 }
+      );
+    }
+  }
+
   // createPendingOrder is the real concurrency-safety boundary: if a
   // second request with this same idempotency key raced us here and won,
   // isNew comes back false and `order` is THAT request's order, not a new
@@ -118,6 +131,7 @@ export async function POST(request: NextRequest) {
     discountMinor: priced.discountMinor,
     totalMinor: priced.totalMinor,
     promoCode: priced.promoCode,
+    paymentMethod: input.paymentMethod,
     idempotencyKey: input.idempotencyKey,
   });
 

@@ -123,6 +123,9 @@ export interface BusinessSettings {
   asapOrdersEnabled: boolean;
   scheduledOrdersEnabled: boolean;
   deliveryEnabled: boolean;
+  cashOnCollectionEnabled: boolean;
+  /** Orders priced above this never offer cash — keeps how much cash is held at any time bounded. */
+  cashOnCollectionMaxMinor: number;
   currentWaitMinutes: number;
   minPrepMinutes: number;
   maxAdvanceOrderDays: number;
@@ -244,5 +247,6 @@ export interface OrderRecord {
   totalMinor: number;
   promoCode?: string;
   paymentStatus: "pending" | "paid" | "failed";
+  paymentMethod: "card" | "cash";
   stripePaymentIntentId?: string;
 }

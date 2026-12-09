@@ -24,9 +24,13 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
 
   if (!order) notFound();
 
-  const isPending = order.paymentStatus === "pending";
+  // A cash order moves straight to "received" and never gets paid until
+  // collection, so it must not be read as "still waiting on Stripe" the way
+  // a card order's indefinitely-pending paymentStatus would suggest.
+  const isPending = order.status === "pending_payment" && order.paymentStatus !== "failed";
   const isTerminal = order.status === "completed" || order.status === "cancelled";
   const isTracking = !isPending && !isTerminal;
+  const isCashDue = order.paymentMethod === "cash" && order.paymentStatus !== "paid";
   const mapsQuery = encodeURIComponent(`${business.addressLine1}, ${business.city}, ${business.postcode}`);
 
   return (
@@ -56,6 +60,12 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
           </h1>
           <p className="mt-1 text-char-600">Thanks, {order.customer.firstName}.</p>
           <p className="mt-2 text-char-500">Order #{order.orderNumber}</p>
+        </div>
+      )}
+
+      {isCashDue && (
+        <div className="mt-6 rounded-2xl border border-ember-400/40 bg-ember-400/10 p-4 text-center text-sm font-medium text-ember-700">
+          Pay {formatMoney(order.totalMinor)} cash when you collect your order.
         </div>
       )}
 
@@ -115,7 +125,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             </div>
           )}
           <div className="flex justify-between pt-2 font-display text-lg text-char-900">
-            <span>Total Paid</span>
+            <span>{isCashDue ? "Total Due" : "Total Paid"}</span>
             <span>{formatMoney(order.totalMinor)}</span>
           </div>
         </div>

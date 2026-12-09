@@ -13,6 +13,7 @@ import { useHasMounted } from "@/hooks/useHasMounted";
 import { formatOrderDateTime } from "@/lib/format";
 import { londonWallTimeToUTC } from "@/lib/timezone";
 import type { CheckoutFormValues } from "@/lib/validations/checkout";
+import type { BusinessSettings } from "@/lib/types";
 
 interface CheckoutResult {
   demoMode: boolean;
@@ -22,7 +23,7 @@ interface CheckoutResult {
   totalMinor: number;
 }
 
-export function CheckoutFlow() {
+export function CheckoutFlow({ business }: { business: BusinessSettings }) {
   const mounted = useHasMounted();
   const router = useRouter();
   const lines = useBasketStore((s) => s.lines);
@@ -63,7 +64,13 @@ export function CheckoutFlow() {
 
   if (!mounted || (lines.length === 0 && !result)) return null;
 
-  async function handleSubmit(values: CheckoutFormValues) {
+  // subtotal is the pre-discount basket total — a conservative stand-in for
+  // the server's priced total, which isn't known until calculateOrder() runs
+  // there. Good enough to decide whether to show the option at all; the
+  // route re-checks the real total server-side regardless.
+  const cashOnCollectionAvailable = business.cashOnCollectionEnabled && method === "collection" && subtotal <= business.cashOnCollectionMaxMinor;
+
+  async function handleSubmit(values: CheckoutFormValues, paymentMethod: "card" | "cash") {
     setSubmitting(true);
     setError(null);
     try {
@@ -77,6 +84,7 @@ export function CheckoutFlow() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey,
+          paymentMethod,
           lines: lines.map((l) => ({
             productId: l.productId,
             quantity: l.quantity,
@@ -133,7 +141,14 @@ export function CheckoutFlow() {
 
         <div className="mt-8">
           {!result ? (
-            <CheckoutForm method={method} submitting={submitting} serverError={error} onSubmit={handleSubmit} />
+            <CheckoutForm
+              method={method}
+              submitting={submitting}
+              serverError={error}
+              onSubmit={handleSubmit}
+              cashOnCollectionAvailable={cashOnCollectionAvailable}
+              cashOnCollectionMaxMinor={business.cashOnCollectionMaxMinor}
+            />
           ) : (
             <div>
               <p className="mb-4 text-sm font-semibold text-char-700">

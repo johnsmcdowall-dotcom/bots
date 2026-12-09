@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { Bike, ShoppingBag, Phone, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { updateOrderStatusAction } from "@/lib/actions/orders";
+import { markOrderCashCollectedAction, updateOrderStatusAction } from "@/lib/actions/orders";
 import { formatMoney, formatOrderTime } from "@/lib/format";
 import type { OrderRecord, OrderStatus } from "@/lib/types";
 
@@ -24,6 +24,12 @@ export function OrderCard({ order }: { order: OrderRecord }) {
     startTransition(async () => {
       const res = await updateOrderStatusAction(order.id, status);
       if (res?.error) toast.error(res.error);
+    });
+  }
+
+  function collectCash() {
+    startTransition(async () => {
+      await markOrderCashCollectedAction(order.id);
     });
   }
 
@@ -47,7 +53,13 @@ export function OrderCard({ order }: { order: OrderRecord }) {
         <span
           className={`rounded-full px-2 py-1 font-semibold ${order.paymentStatus === "paid" ? "bg-basil-500/15 text-basil-600" : "bg-ember-400/15 text-ember-500"}`}
         >
-          {order.paymentStatus === "paid" ? "Paid" : "Payment " + order.paymentStatus}
+          {order.paymentMethod === "cash"
+            ? order.paymentStatus === "paid"
+              ? "Cash Collected"
+              : "Pay by Cash"
+            : order.paymentStatus === "paid"
+              ? "Paid"
+              : "Payment " + order.paymentStatus}
         </span>
         <a href={`tel:${order.customer.phone}`} className="flex items-center gap-1 text-char-500 hover:text-char-900">
           <Phone className="h-3 w-3" /> {order.customer.phone}
@@ -73,6 +85,11 @@ export function OrderCard({ order }: { order: OrderRecord }) {
       <div className="mt-3 flex items-center justify-between border-t border-char-200 pt-3">
         <span className="font-display text-base text-char-900">{formatMoney(order.totalMinor)}</span>
         <div className="flex gap-2">
+          {order.paymentMethod === "cash" && order.paymentStatus !== "paid" && (
+            <Button size="sm" variant="outline" disabled={isPending} onClick={collectCash}>
+              Mark Cash Collected
+            </Button>
+          )}
           {canCancel && (
             <Button size="sm" variant="ghost" disabled={isPending} onClick={() => advance("cancelled")} aria-label="Cancel order">
               <X className="h-3.5 w-3.5" />

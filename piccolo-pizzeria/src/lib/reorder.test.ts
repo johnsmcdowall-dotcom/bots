@@ -75,6 +75,7 @@ function makeOrder(overrides: Partial<OrderRecord> = {}): OrderRecord {
     discountMinor: 0,
     totalMinor: 2200,
     paymentStatus: "paid",
+    paymentMethod: "card",
     ...overrides,
   };
 }

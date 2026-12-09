@@ -28,6 +28,7 @@ function orderInput(overrides: { customer?: { firstName: string; lastName: strin
     deliveryFeeMinor: 0,
     discountMinor: 0,
     totalMinor: 1000,
+    paymentMethod: "card" as const,
     idempotencyKey: overrides.idempotencyKey,
   };
 }
@@ -202,6 +203,7 @@ describe("getBookedCounts excludes abandoned pending orders (production audit fi
       deliveryFeeMinor: 0,
       discountMinor: 0,
       totalMinor: 1000,
+      paymentMethod: "card",
       idempotencyKey: crypto.randomUUID(),
     });
     // Backdate it past the abandonment window, as if the customer walked
@@ -219,6 +221,7 @@ describe("getBookedCounts excludes abandoned pending orders (production audit fi
       deliveryFeeMinor: 0,
       discountMinor: 0,
       totalMinor: 1000,
+      paymentMethod: "card",
       idempotencyKey: crypto.randomUUID(),
     });
 

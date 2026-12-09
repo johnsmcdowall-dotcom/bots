@@ -31,6 +31,11 @@ function playChime(ctx: AudioContext) {
   });
 }
 
+/** Same rule as the board's own visibility filter below — a cash order is real the moment it's "received", regardless of paymentStatus. */
+function isNewOrderAlert(o: OrderRecord): boolean {
+  return o.status === "received" && (o.paymentStatus === "paid" || o.paymentMethod === "cash");
+}
+
 const COLUMNS: { status: OrderStatus; label: string }[] = [
   { status: "received", label: "New" },
   { status: "accepted", label: "Accepted" },
@@ -54,12 +59,10 @@ export function OrderBoard({
   const [alertsEnabled, setAlertsEnabled] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const seenReceivedIdsRef = useRef<Set<string>>(
-    new Set(initialOrders.filter((o) => o.status === "received" && o.paymentStatus === "paid").map((o) => o.id))
-  );
+  const seenReceivedIdsRef = useRef<Set<string>>(new Set(initialOrders.filter(isNewOrderAlert).map((o) => o.id)));
 
   function applyOrders(next: OrderRecord[]) {
-    const nextReceivedIds = new Set(next.filter((o) => o.status === "received" && o.paymentStatus === "paid").map((o) => o.id));
+    const nextReceivedIds = new Set(next.filter(isNewOrderAlert).map((o) => o.id));
     const hasNewOrder = [...nextReceivedIds].some((id) => !seenReceivedIdsRef.current.has(id));
     if (hasNewOrder && audioCtxRef.current) playChime(audioCtxRef.current);
     seenReceivedIdsRef.current = nextReceivedIds;
@@ -135,7 +138,10 @@ export function OrderBoard({
     };
   }, []);
 
-  const paidOrders = orders.filter((o) => o.paymentStatus === "paid");
+  // A cash order never reaches paymentStatus "paid" until staff collect it
+  // in person — potentially the whole shift — so it must still show up here
+  // by payment method alone, not wait on payment like a card order does.
+  const visibleOrders = orders.filter((o) => o.paymentStatus === "paid" || o.paymentMethod === "cash");
 
   return (
     <div>
@@ -170,7 +176,7 @@ export function OrderBoard({
 
       <div className="mt-6 grid grid-cols-1 gap-4 overflow-x-auto sm:grid-cols-2 xl:grid-cols-6">
         {COLUMNS.map((col) => {
-          const columnOrders = paidOrders
+          const columnOrders = visibleOrders
             .filter((o) => o.status === col.status)
             .sort((a, b) => (a.requestedTime < b.requestedTime ? -1 : 1));
           return (

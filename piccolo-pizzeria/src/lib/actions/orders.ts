@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/actions/admin-auth";
-import { updateOrderStatus } from "@/lib/data/orders";
+import { markOrderCashCollected, updateOrderStatus } from "@/lib/data/orders";
 import type { OrderStatus } from "@/lib/types";
 
 const VALID_STATUSES: OrderStatus[] = ["received", "accepted", "preparing", "ready", "completed", "cancelled"];
@@ -14,6 +14,14 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
   }
 
   await updateOrderStatus(orderId, status, profile.email);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin");
+  return { success: true };
+}
+
+export async function markOrderCashCollectedAction(orderId: string) {
+  await requireStaff();
+  await markOrderCashCollected(orderId);
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   return { success: true };

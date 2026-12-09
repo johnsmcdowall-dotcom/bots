@@ -43,6 +43,8 @@ export const seedBusinessSettings: BusinessSettings = {
   asapOrdersEnabled: true,
   scheduledOrdersEnabled: true,
   deliveryEnabled: false,
+  cashOnCollectionEnabled: true,
+  cashOnCollectionMaxMinor: 5000,
   currentWaitMinutes: 25,
   minPrepMinutes: 20,
   maxAdvanceOrderDays: 5,

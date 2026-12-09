@@ -88,7 +88,27 @@ export function BusinessSettingsEditor({ business }: { business: BusinessSetting
             <span className="text-sm font-semibold text-char-800">Delivery</span>
             <Switch checked={form.deliveryEnabled} onCheckedChange={(v) => set("deliveryEnabled", v)} />
           </div>
+          <div className="flex items-center justify-between rounded-xl border border-char-200 p-4">
+            <span className="text-sm font-semibold text-char-800">Cash on Collection</span>
+            <Switch checked={form.cashOnCollectionEnabled} onCheckedChange={(v) => set("cashOnCollectionEnabled", v)} />
+          </div>
         </div>
+
+        {form.cashOnCollectionEnabled && (
+          <div className="mt-4 max-w-xs">
+            <Label htmlFor="cashMax">Cash on Collection — maximum order value (£)</Label>
+            <Input
+              id="cashMax"
+              type="number"
+              min={1}
+              step="0.01"
+              className="mt-1.5"
+              value={form.cashOnCollectionMaxMinor / 100}
+              onChange={(e) => set("cashOnCollectionMaxMinor", Math.round(Number(e.target.value) * 100))}
+            />
+            <p className="mt-1 text-xs text-char-400">Orders above this must pay by card — keeps how much cash you&apos;re holding bounded.</p>
+          </div>
+        )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
