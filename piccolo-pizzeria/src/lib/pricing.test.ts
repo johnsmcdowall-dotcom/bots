@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateOrder, PricingError, type PricingDeps } from "./pricing";
+import { seedDeliveryZones, seedModifierGroups, seedProducts, seedPromoCodes } from "./seed-data";
 import type { ModifierGroup, Product } from "./types";
 
 const margherita: Product = {
@@ -199,5 +200,73 @@ describe("calculateOrder", () => {
   it("does not apply stock limits to products that aren't stock-limited", () => {
     const result = calculateOrder({ lines: [{ productId: "p-margherita", quantity: 20, modifierOptionIds: [] }], method: "collection" }, deps);
     expect(result.items[0].quantity).toBe(20);
+  });
+});
+
+describe("Build Your Own Pizza (real menu data)", () => {
+  const realDeps: PricingDeps = {
+    products: seedProducts,
+    modifierGroups: seedModifierGroups,
+    deliveryZones: seedDeliveryZones,
+    promoCodes: seedPromoCodes,
+  };
+
+  it("prices the base with no toppings at just the base price", () => {
+    const result = calculateOrder(
+      {
+        lines: [{ productId: "p-build-your-own", quantity: 1, modifierOptionIds: ["mo-base-classic"] }],
+        method: "collection",
+      },
+      realDeps
+    );
+    expect(result.totalMinor).toBe(1300);
+  });
+
+  it("charges a flat £1 per topping, up to the 4-topping max", () => {
+    const result = calculateOrder(
+      {
+        lines: [
+          {
+            productId: "p-build-your-own",
+            quantity: 1,
+            modifierOptionIds: [
+              "mo-base-classic",
+              "mo-byo-mozzarella",
+              "mo-byo-honey",
+              "mo-byo-jalapeno",
+              "mo-byo-crispy-onion",
+            ],
+          },
+        ],
+        method: "collection",
+      },
+      realDeps
+    );
+    expect(result.totalMinor).toBe(1300 + 4 * 100);
+  });
+
+  it("rejects picking a 5th topping", () => {
+    expect(() =>
+      calculateOrder(
+        {
+          lines: [
+            {
+              productId: "p-build-your-own",
+              quantity: 1,
+              modifierOptionIds: [
+                "mo-base-classic",
+                "mo-byo-mozzarella",
+                "mo-byo-honey",
+                "mo-byo-jalapeno",
+                "mo-byo-crispy-onion",
+                "mo-byo-pickled-onion",
+              ],
+            },
+          ],
+          method: "collection",
+        },
+        realDeps
+      )
+    ).toThrowError(/Choose at most 4/);
   });
 });
