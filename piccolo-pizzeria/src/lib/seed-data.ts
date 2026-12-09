@@ -362,7 +362,7 @@ export const seedProducts: Product[] = [
     imageUrl: "placeholder:specials:0",
     dietary: ["spicy"],
     allergens: ["gluten", "dairy"],
-    soldOut: false,
+    soldOut: true,
     featured: true,
     popular: false,
     isNew: true,
