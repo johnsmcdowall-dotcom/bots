@@ -54,7 +54,7 @@ export function ClubPickupBanner() {
     <div className="flex items-center gap-3 bg-fire-500/10 px-4 py-2.5 text-sm text-fire-800 sm:px-6">
       <div className="mx-auto flex max-w-3xl flex-1 items-center gap-2">
         <MapPin className="h-4 w-4 shrink-0 text-fire-600" />
-        <span>Ordering from inside? Collect your pizza from the trailer in the car park when it&apos;s ready.</span>
+        <span>Ordering from inside the Elm Tree Club? Collect your pizza from the trailer in the car park when it&apos;s ready.</span>
       </div>
       <button onClick={dismiss} aria-label="Dismiss" className="shrink-0 text-fire-600 hover:text-fire-800">
         <X className="h-4 w-4" />
