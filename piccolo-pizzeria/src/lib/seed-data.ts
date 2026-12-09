@@ -414,7 +414,7 @@ export const seedProducts: Product[] = [
     categoryId: "cat-specials",
     slug: "cheeseburger",
     name: "Cheeseburger",
-    description: "Seasoned ground beef, gherkins with house made burger sauce and finished with sesame seeds.",
+    description: "Seasoned ground beef, gherkins with house made burger sauce, finished with sesame seeds.",
     priceMinor: 1300,
     imageUrl: "/images/real/cheeseburger-pizza.jpg",
     dietary: [],

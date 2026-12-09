@@ -27,7 +27,7 @@ begin
     dietary, allergens, sold_out, featured, popular, is_new, sort_order
   ) values (
     v_specials_category_id, 'cheeseburger', 'Cheeseburger',
-    'Seasoned ground beef, gherkins with house made burger sauce and finished with sesame seeds.',
+    'Seasoned ground beef, gherkins with house made burger sauce, finished with sesame seeds.',
     1300, '/images/real/cheeseburger-pizza.jpg',
     '{}', '{gluten,dairy}', true, false, false, true,
     (select coalesce(max(sort_order), -1) + 1 from products where category_id = v_specials_category_id)
