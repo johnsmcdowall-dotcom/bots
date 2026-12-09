@@ -38,8 +38,8 @@ export default function OurStoryPage() {
             exact days, or order ahead for collection when we&apos;re parked up.
           </p>
           <p>
-            We also take the oven out for weddings, corporate events and festivals. Fancy Piccolo
-            at your event?{" "}
+            We also take the oven out for weddings, corporate events, parties, festivals and
+            pretty much any other event you can think of. Fancy Piccolo at your event?{" "}
             <Link href="/contact" className="font-semibold text-fire-600 underline underline-offset-2">
               Get in touch
             </Link>{" "}

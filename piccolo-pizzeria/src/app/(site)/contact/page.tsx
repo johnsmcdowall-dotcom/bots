@@ -131,11 +131,11 @@ export default async function ContactPage() {
           </div>
 
           <div className="rounded-2xl bg-char-900 p-5 text-cream-100">
-            <h2 className="font-display text-lg text-cream-50">Weddings, Corporate &amp; Festivals</h2>
+            <h2 className="font-display text-lg text-cream-50">Weddings, Corporate, Parties &amp; Festivals</h2>
             <p className="mt-2 text-sm leading-relaxed text-cream-100/75">
               We take the oven out for private and corporate bookings of any size. Weddings,
-              corporate events, festivals: we&apos;ve covered them all. Get in touch by phone or
-              email above and we&apos;ll sort the details.
+              corporate events, parties, festivals and all other events: we&apos;ve covered them
+              all. Get in touch by phone or email above and we&apos;ll sort the details.
             </p>
           </div>
         </div>
