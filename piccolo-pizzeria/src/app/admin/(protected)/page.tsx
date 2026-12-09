@@ -13,6 +13,11 @@ export default async function AdminDashboardPage() {
     listOrders({ statuses: ["received", "accepted", "preparing"] }),
   ]);
 
+  // "Orders Today" counts genuine orders — everything except a card
+  // checkout that was abandoned before payment ever completed. A cash
+  // order's paymentStatus stays "pending" until collected in person, so it
+  // must not be read the same way an abandoned card checkout is.
+  const validToday = todayOrders.filter((o) => o.status !== "pending_payment");
   const paidToday = todayOrders.filter((o) => o.paymentStatus === "paid");
   const revenueToday = paidToday.reduce((sum, o) => sum + o.totalMinor, 0);
   const aov = paidToday.length > 0 ? Math.round(revenueToday / paidToday.length) : 0;
@@ -28,7 +33,7 @@ export default async function AdminDashboardPage() {
       <p className="mt-1 text-char-500">Today at a glance.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="Orders Today" value={String(paidToday.length)} icon={ShoppingBag} accent="fire" />
+        <StatCard label="Orders Today" value={String(validToday.length)} icon={ShoppingBag} accent="fire" />
         <StatCard label="Revenue Today" value={formatMoney(revenueToday)} icon={PoundSterling} accent="basil" />
         <StatCard label="Average Order" value={formatMoney(aov)} icon={Receipt} />
         <StatCard label="Awaiting Prep" value={String(awaitingPrep.length)} icon={ChefHat} accent="ember" />
