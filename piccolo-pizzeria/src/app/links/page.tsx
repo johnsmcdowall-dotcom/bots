@@ -16,10 +16,17 @@ const SOCIAL_LINKS = [
   { name: "TikTok", href: "https://www.tiktok.com/@piccolo.pizzeria?_r=1&_t=ZG-9B1KHzo1ulc", Icon: TikTokIcon },
 ];
 
-const COMING_SOON = [
-  { name: "View Our Menu", Icon: UtensilsCrossed },
-  { name: "Order Online", Icon: ShoppingBag },
-  { name: "Find Us", Icon: MapPin },
+// `?from=club` carries through to the ordering pages — see ClubPickupBanner.
+// Deliberately a hardcoded Google Maps query, not a business-settings fetch:
+// this page stays independent of Supabase/data by design (see below).
+const SITE_LINKS = [
+  { name: "View Our Menu", Icon: UtensilsCrossed, href: "/menu?from=club" },
+  { name: "Order Online", Icon: ShoppingBag, href: "/order?from=club" },
+  {
+    name: "Find Us",
+    Icon: MapPin,
+    href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Elm Tree Social Club, Stockton-on-Tees, TS19 0QJ"),
+  },
 ];
 
 /**
@@ -63,18 +70,13 @@ export default function LinksPage() {
         </div>
 
         <div className="mt-5 flex flex-col gap-3">
-          {COMING_SOON.map(({ name, Icon }) => (
-            <div
-              key={name}
-              aria-disabled="true"
-              className="flex h-14 w-full items-center gap-3 rounded-full border border-char-200 bg-cream-50 px-6 text-base font-semibold tracking-wide text-char-400"
-            >
-              <Icon className="h-5 w-5 shrink-0" />
-              <span className="flex-1 text-left">{name}</span>
-              <span className="rounded-full bg-char-900/5 px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wide text-char-500">
-                Coming Soon
-              </span>
-            </div>
+          {SITE_LINKS.map(({ name, Icon, href }) => (
+            <Button key={name} asChild variant="outline" size="xl" className="w-full justify-start px-6 text-base">
+              <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel={href.startsWith("http") ? "noreferrer" : undefined}>
+                <Icon className="h-5 w-5 shrink-0" />
+                {name}
+              </a>
+            </Button>
           ))}
         </div>
 
