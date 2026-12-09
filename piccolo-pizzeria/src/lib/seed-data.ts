@@ -409,6 +409,25 @@ export const seedProducts: Product[] = [
     sortOrder: 2,
     modifierGroupIds: PIZZA_MODS,
   },
+  {
+    id: "p-special-cheeseburger",
+    categoryId: "cat-specials",
+    slug: "cheeseburger",
+    name: "Cheeseburger",
+    description: "Seasoned ground beef, gherkins with house made burger sauce and finished with sesame seeds.",
+    priceMinor: 1300,
+    imageUrl: "/images/real/cheeseburger-pizza.jpg",
+    dietary: [],
+    allergens: ["gluten", "dairy"],
+    soldOut: true,
+    featured: false,
+    popular: false,
+    isNew: true,
+    stockLimited: false,
+    stockRemaining: null,
+    sortOrder: 3,
+    modifierGroupIds: PIZZA_MODS,
+  },
 
   // ---- Pizza Sandwiches (real Piccolo menu) ----
   {
