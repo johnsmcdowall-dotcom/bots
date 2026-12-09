@@ -1,9 +1,12 @@
 -- Adds a "Build Your Own Pizza" product: our base pizza, then the customer
--- picks up to 4 toppings themselves, each a flat £1 extra. Looks up the
--- existing "pizzas" category and the "Choose Your Base" / "Make It Yours"
--- modifier groups by slug/name rather than hardcoded ids, since this
--- migration doesn't know (and shouldn't assume) which ids this particular
--- database actually seeded them with.
+-- picks any 4 toppings for free, with further toppings beyond that at £1
+-- each. Looks up the existing "pizzas" category and the "Choose Your Base" /
+-- "Make It Yours" modifier groups by slug/name rather than hardcoded ids,
+-- since this migration doesn't know (and shouldn't assume) which ids this
+-- particular database actually seeded them with.
+alter table modifier_groups add column if not exists free_selections int check (free_selections >= 0);
+comment on column modifier_groups.free_selections is 'When set, the first this-many selected options (by sort_order) are free; only selections beyond that are charged. NULL means every selection is charged as normal.';
+
 do $$
 declare
   v_pizzas_category_id uuid;
@@ -20,8 +23,8 @@ begin
     raise exception 'Expected categories/modifier_groups rows not found — is this the Piccolo menu database?';
   end if;
 
-  insert into modifier_groups (name, description, required, min_select, max_select, sort_order)
-  values ('Choose Your Toppings', 'Pick up to 4 — each one''s a flat £1 extra', false, 0, 4, 1)
+  insert into modifier_groups (name, description, required, min_select, max_select, free_selections, sort_order)
+  values ('Choose Your Toppings', 'Any 4 toppings are included — extra toppings after that are £1 each', false, 0, 6, 4, 1)
   returning id into v_toppings_group_id;
 
   insert into modifiers (group_id, name, price_minor, sort_order) values
@@ -37,7 +40,7 @@ begin
     dietary, allergens, sold_out, featured, popular, is_new, sort_order
   ) values (
     v_pizzas_category_id, 'build-your-own', 'Build Your Own Pizza',
-    'Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — then make it yours with up to 4 toppings, £1 each.',
+    'Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — any 4 toppings included, extra toppings £1 each.',
     1300, 'placeholder:pizzas:1',
     '{}', '{gluten,dairy}', false, true, false, true,
     (select coalesce(max(sort_order), -1) + 1 from products where category_id = v_pizzas_category_id)

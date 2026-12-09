@@ -64,13 +64,13 @@ insert into categories (id, slug, name, description, sort_order) values
 -- ---------------------------------------------------------------------------
 -- Modifier groups & options
 -- ---------------------------------------------------------------------------
-insert into modifier_groups (id, name, description, required, min_select, max_select, sort_order) values
-  ('22222222-2222-2222-2222-000000000001', 'Choose Your Base', null, true, 1, 1, 0),
-  ('22222222-2222-2222-2222-000000000002', 'Extra Toppings', 'Fired fresh with your pizza', false, 0, 6, 0),
-  ('22222222-2222-2222-2222-000000000003', 'Make It Yours', 'Any allergies or intolerances, please contact us before ordering', false, 0, 3, 0),
-  ('22222222-2222-2222-2222-000000000004', 'Choose Your Dip', null, false, 0, 2, 0),
-  ('22222222-2222-2222-2222-000000000005', 'Optional Extras', null, false, 0, 2, 0),
-  ('22222222-2222-2222-2222-000000000006', 'Choose Your Toppings', 'Pick up to 4 — each one''s a flat £1 extra', false, 0, 4, 1);
+insert into modifier_groups (id, name, description, required, min_select, max_select, free_selections, sort_order) values
+  ('22222222-2222-2222-2222-000000000001', 'Choose Your Base', null, true, 1, 1, null, 0),
+  ('22222222-2222-2222-2222-000000000002', 'Extra Toppings', 'Fired fresh with your pizza', false, 0, 6, null, 0),
+  ('22222222-2222-2222-2222-000000000003', 'Make It Yours', 'Any allergies or intolerances, please contact us before ordering', false, 0, 3, null, 0),
+  ('22222222-2222-2222-2222-000000000004', 'Choose Your Dip', null, false, 0, 2, null, 0),
+  ('22222222-2222-2222-2222-000000000005', 'Optional Extras', null, false, 0, 2, null, 0),
+  ('22222222-2222-2222-2222-000000000006', 'Choose Your Toppings', 'Any 4 toppings are included — extra toppings after that are £1 each', false, 0, 6, 4, 1);
 
 insert into modifiers (id, group_id, name, price_minor, sold_out, is_default, sort_order) values
   ('44444444-4444-4444-4444-000000000001', '22222222-2222-2222-2222-000000000001', 'Classic Woodfired Base', 0, false, true, 0),
@@ -108,7 +108,7 @@ insert into products (id, category_id, slug, name, description, price_minor, ima
   ('33333333-3333-3333-3333-000000000007', '11111111-1111-1111-1111-000000000001', 'chicken-tikka', 'Chicken Tikka', 'Tikka masala base, tikka-marinated chicken, Fior di Latte mozzarella, red onion, jalapeños & our house sauce.', 1300, '/images/real/pizza-special-2.jpg', '{spicy}', '{gluten,dairy}', false, false, true, false, 6, false, null),
   ('33333333-3333-3333-3333-000000000008', '11111111-1111-1111-1111-000000000001', 'bbq-pulled-pork', 'BBQ Pulled Pork', 'San Marzano DOP tomato, Fior di Latte mozzarella, slow-cooked BBQ pulled pork, red onion & a rich BBQ drizzle.', 1300, 'placeholder:pizzas:0', '{}', '{gluten,dairy}', false, false, false, false, 7, false, null),
   ('33333333-3333-3333-3333-000000000009', '11111111-1111-1111-1111-000000000001', 'cheesy-garlic-bread', 'Cheesy Garlic Bread', 'Our woodfired dough, topped with garlic butter and melted Fior di Latte mozzarella.', 900, 'placeholder:pizzas:2', '{vegetarian}', '{gluten,dairy}', false, false, false, false, 8, false, null),
-  ('33333333-3333-3333-3333-000000000016', '11111111-1111-1111-1111-000000000001', 'build-your-own', 'Build Your Own Pizza', 'Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — then make it yours with up to 4 toppings, £1 each.', 1300, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, true, false, true, 9, false, null),
+  ('33333333-3333-3333-3333-000000000016', '11111111-1111-1111-1111-000000000001', 'build-your-own', 'Build Your Own Pizza', 'Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — any 4 toppings included, extra toppings £1 each.', 1300, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, true, false, true, 9, false, null),
   ('33333333-3333-3333-3333-00000000000a', '11111111-1111-1111-1111-000000000002', 'buffalo-chicken-feta', 'Buffalo Chicken & Feta', 'Buffalo chicken, feta, finished with spring onion & house made ranch.', 1200, 'placeholder:specials:0', '{spicy}', '{gluten,dairy}', false, true, false, true, 0, false, null),
   ('33333333-3333-3333-3333-00000000000b', '11111111-1111-1111-1111-000000000002', 'this-weeks-special', 'This Week''s Special', 'A rotating special straight from the wood oven. Ask us what''s on today.', 1200, '/images/real/pizza-special-1.jpg', '{}', '{gluten,dairy}', false, true, false, false, 1, true, 6),
   ('33333333-3333-3333-3333-00000000000c', '11111111-1111-1111-1111-000000000003', 'pulled-pork-sandwich', 'Pulled Pork', 'BBQ pulled pork with homemade apple coleslaw, pickled red onion & finished with crispy onions.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy}', false, false, true, false, 0, false, null),

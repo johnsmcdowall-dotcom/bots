@@ -222,7 +222,7 @@ describe("Build Your Own Pizza (real menu data)", () => {
     expect(result.totalMinor).toBe(1300);
   });
 
-  it("charges a flat £1 per topping, up to the 4-topping max", () => {
+  it("includes any 4 toppings for free", () => {
     const result = calculateOrder(
       {
         lines: [
@@ -242,10 +242,35 @@ describe("Build Your Own Pizza (real menu data)", () => {
       },
       realDeps
     );
-    expect(result.totalMinor).toBe(1300 + 4 * 100);
+    expect(result.totalMinor).toBe(1300);
   });
 
-  it("rejects picking a 5th topping", () => {
+  it("charges £1 for each topping beyond the first 4", () => {
+    const result = calculateOrder(
+      {
+        lines: [
+          {
+            productId: "p-build-your-own",
+            quantity: 1,
+            modifierOptionIds: [
+              "mo-base-classic",
+              "mo-byo-mozzarella",
+              "mo-byo-honey",
+              "mo-byo-jalapeno",
+              "mo-byo-crispy-onion",
+              "mo-byo-pickled-onion",
+              "mo-byo-chorizo",
+            ],
+          },
+        ],
+        method: "collection",
+      },
+      realDeps
+    );
+    expect(result.totalMinor).toBe(1300 + 2 * 100);
+  });
+
+  it("rejects picking a 7th topping (only 6 exist)", () => {
     expect(() =>
       calculateOrder(
         {
@@ -253,6 +278,7 @@ describe("Build Your Own Pizza (real menu data)", () => {
             {
               productId: "p-build-your-own",
               quantity: 1,
+              // Every topping option that exists, plus a bogus 7th id.
               modifierOptionIds: [
                 "mo-base-classic",
                 "mo-byo-mozzarella",
@@ -260,6 +286,8 @@ describe("Build Your Own Pizza (real menu data)", () => {
                 "mo-byo-jalapeno",
                 "mo-byo-crispy-onion",
                 "mo-byo-pickled-onion",
+                "mo-byo-chorizo",
+                "mo-byo-nonexistent",
               ],
             },
           ],
@@ -267,6 +295,6 @@ describe("Build Your Own Pizza (real menu data)", () => {
         },
         realDeps
       )
-    ).toThrowError(/Choose at most 4/);
+    ).toThrowError(/no longer available/);
   });
 });

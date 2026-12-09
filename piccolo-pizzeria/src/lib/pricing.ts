@@ -6,6 +6,7 @@ import type {
   Product,
   PromoCode,
 } from "./types";
+import { priceSelectedOptions } from "./modifiers";
 
 export class PricingError extends Error {
   code: string;
@@ -122,15 +123,15 @@ export function calculateOrder(input: PriceCartInput, deps: PricingDeps): Priced
       if (selected.length > group.maxSelect) {
         throw new PricingError("modifier_max", `Choose at most ${group.maxSelect} option(s) for "${group.name}".`);
       }
-      for (const optionId of selected) {
+      for (const { optionId, priceMinor } of priceSelectedOptions(group, selected)) {
         const option = group.options.find((o) => o.id === optionId)!;
-        lineModifierTotal += option.priceMinor;
+        lineModifierTotal += priceMinor;
         modifierRecords.push({
           groupId: group.id,
           optionId: option.id,
           groupName: group.name,
           optionName: option.name,
-          priceMinor: option.priceMinor,
+          priceMinor,
         });
       }
     }

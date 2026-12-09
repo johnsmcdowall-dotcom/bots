@@ -85,6 +85,7 @@ export interface ModifierGroupRow {
   required: boolean;
   min_select: number;
   max_select: number;
+  free_selections: number | null;
   sort_order: number;
 }
 

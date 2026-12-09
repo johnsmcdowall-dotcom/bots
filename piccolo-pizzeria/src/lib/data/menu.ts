@@ -54,6 +54,7 @@ export async function getModifierGroups(): Promise<ModifierGroup[]> {
       required: group.required,
       minSelect: group.min_select,
       maxSelect: group.max_select,
+      freeSelections: group.free_selections ?? undefined,
       options: options
         .filter((o) => o.group_id === group.id)
         .map((o) => ({

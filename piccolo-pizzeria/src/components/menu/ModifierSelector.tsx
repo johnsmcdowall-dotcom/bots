@@ -4,6 +4,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/format";
+import { priceSelectedOptions } from "@/lib/modifiers";
 import { cn } from "@/lib/utils";
 import type { ModifierGroup } from "@/lib/types";
 
@@ -29,9 +30,13 @@ export function ModifierSelector({
         <span className="text-xs font-medium text-char-400">
           {group.required
             ? "Required"
-            : group.maxSelect > 1
-              ? `Choose up to ${group.maxSelect}`
-              : "Optional"}
+            : group.freeSelections
+              ? `Any ${group.freeSelections} free, then +${formatMoney(
+                  group.options.find((o) => o.priceMinor > 0)?.priceMinor ?? 0
+                )} each`
+              : group.maxSelect > 1
+                ? `Choose up to ${group.maxSelect}`
+                : "Optional"}
         </span>
       </div>
       {group.description && <p className="mb-3 -mt-2 text-xs text-char-500">{group.description}</p>}
@@ -61,6 +66,14 @@ export function ModifierSelector({
           {group.options.map((opt) => {
             const checked = selected.includes(opt.id);
             const disabled = opt.soldOut || (!checked && atMax);
+            // Previews what this option would actually cost — accounting
+            // for any `freeSelections` allowance — given the current
+            // selection, so the label stays correct as free slots fill up.
+            const hypotheticalSelection = checked ? selected : [...selected, opt.id];
+            const effectivePriceMinor =
+              priceSelectedOptions(group, hypotheticalSelection).find((p) => p.optionId === opt.id)?.priceMinor ?? 0;
+            const priceLabel =
+              opt.priceMinor > 0 ? (effectivePriceMinor > 0 ? `+${formatMoney(effectivePriceMinor)}` : "Free") : null;
             return (
               <label
                 key={opt.id}
@@ -82,7 +95,11 @@ export function ModifierSelector({
                   <span className="text-sm font-medium text-char-800">{opt.name}</span>
                   {opt.soldOut && <Badge variant="soldout">Sold Out</Badge>}
                 </span>
-                {opt.priceMinor > 0 && <span className="text-sm text-char-500">+{formatMoney(opt.priceMinor)}</span>}
+                {priceLabel && (
+                  <span className={cn("text-sm", priceLabel === "Free" ? "font-semibold text-basil-600" : "text-char-500")}>
+                    {priceLabel}
+                  </span>
+                )}
               </label>
             );
           })}

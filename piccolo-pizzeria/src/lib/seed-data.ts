@@ -113,10 +113,11 @@ export const seedModifierGroups: ModifierGroup[] = [
   {
     id: "mg-byo-toppings",
     name: "Choose Your Toppings",
-    description: "Pick up to 4 — each one's a flat £1 extra",
+    description: "Any 4 toppings are included — extra toppings after that are £1 each",
     required: false,
     minSelect: 0,
-    maxSelect: 4,
+    maxSelect: 6,
+    freeSelections: 4,
     options: [
       { id: "mo-byo-mozzarella", name: "Extra Fior di Latte Mozzarella", priceMinor: 100 },
       { id: "mo-byo-honey", name: "Hot Honey Drizzle", priceMinor: 100 },
@@ -346,7 +347,7 @@ export const seedProducts: Product[] = [
     categoryId: "cat-pizzas",
     slug: "build-your-own",
     name: "Build Your Own Pizza",
-    description: "Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — then make it yours with up to 4 toppings, £1 each.",
+    description: "Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — any 4 toppings included, extra toppings £1 each.",
     priceMinor: 1300,
     imageUrl: "placeholder:pizzas:1",
     dietary: [],

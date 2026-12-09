@@ -12,6 +12,7 @@ import { ProductImage } from "@/components/media/ProductImage";
 import { useBasketStore } from "@/store/basket-store";
 import { formatMoney } from "@/lib/format";
 import { isSoldOut, lowStockLabel } from "@/lib/product";
+import { priceSelectedOptions } from "@/lib/modifiers";
 import type { ModifierGroup, Product } from "@/lib/types";
 
 export function ProductModal({
@@ -58,7 +59,7 @@ export function ProductModal({
 
   const modifierTotal = groups.reduce((sum, group) => {
     const selectedIds = selections[group.id] ?? [];
-    return sum + selectedIds.reduce((s, id) => s + (group.options.find((o) => o.id === id)?.priceMinor ?? 0), 0);
+    return sum + priceSelectedOptions(group, selectedIds).reduce((s, { priceMinor }) => s + priceMinor, 0);
   }, 0);
   const unitPrice = product.priceMinor + modifierTotal;
   const total = unitPrice * quantity;
@@ -69,9 +70,9 @@ export function ProductModal({
   function handleAdd() {
     if (!product || !canAdd) return;
     const modifiers = groups.flatMap((group) =>
-      (selections[group.id] ?? []).map((optionId) => {
+      priceSelectedOptions(group, selections[group.id] ?? []).map(({ optionId, priceMinor }) => {
         const opt = group.options.find((o) => o.id === optionId)!;
-        return { groupId: group.id, groupName: group.name, optionId: opt.id, optionName: opt.name, priceMinor: opt.priceMinor };
+        return { groupId: group.id, groupName: group.name, optionId: opt.id, optionName: opt.name, priceMinor };
       })
     );
     addLine({

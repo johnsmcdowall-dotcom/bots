@@ -48,6 +48,11 @@ export interface ModifierGroup {
   required: boolean;
   minSelect: number;
   maxSelect: number; // 1 = single-select, >1 = multi-select
+  // When set, the first `freeSelections` of the selected options (by their
+  // order in `options`) cost nothing — only selections beyond that count are
+  // charged at their listed priceMinor. E.g. "any 4 toppings included, £1
+  // each after that": maxSelect 6, freeSelections 4, every option priced 100.
+  freeSelections?: number;
   options: ModifierOption[];
 }
 
