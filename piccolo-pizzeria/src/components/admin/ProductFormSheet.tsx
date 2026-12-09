@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { upsertProductAction, type ProductFormInput } from "@/lib/actions/menu";
 import type { Category, DietaryTag, Product } from "@/lib/types";
 
-const DIETARY_OPTIONS: DietaryTag[] = ["vegetarian", "vegan", "spicy", "gluten_free"];
+const DIETARY_OPTIONS: DietaryTag[] = ["vegetarian", "vegan", "spicy"];
 
 const EMPTY: ProductFormInput = {
   categoryId: "",

@@ -10,7 +10,6 @@ const DIETARY_ICON = {
   vegetarian: Leaf,
   vegan: Sprout,
   spicy: Flame,
-  gluten_free: null,
 } as const;
 
 export function ProductCardContent({ product, className }: { product: Product; className?: string }) {

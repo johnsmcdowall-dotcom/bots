@@ -84,17 +84,6 @@ export const seedCategories: Category[] = [
 
 export const seedModifierGroups: ModifierGroup[] = [
   {
-    id: "mg-base",
-    name: "Choose Your Base",
-    required: true,
-    minSelect: 1,
-    maxSelect: 1,
-    options: [
-      { id: "mo-base-classic", name: "Classic Woodfired Base", priceMinor: 0, isDefault: true },
-      { id: "mo-base-gf", name: "Gluten Free Base", priceMinor: 250 },
-    ],
-  },
-  {
     id: "mg-extras",
     name: "Extra Toppings",
     description: "Fired fresh with your pizza",
@@ -164,7 +153,7 @@ export const seedModifierGroups: ModifierGroup[] = [
   },
 ];
 
-const PIZZA_MODS = ["mg-base", "mg-extras", "mg-remove"];
+const PIZZA_MODS = ["mg-extras", "mg-remove"];
 
 export const seedProducts: Product[] = [
   // ---- Pizzas (real Piccolo menu) ----
@@ -359,7 +348,7 @@ export const seedProducts: Product[] = [
     stockLimited: false,
     stockRemaining: null,
     sortOrder: 9,
-    modifierGroupIds: ["mg-base", "mg-byo-toppings", "mg-remove"],
+    modifierGroupIds: ["mg-byo-toppings", "mg-remove"],
   },
 
   // ---- Specials ----

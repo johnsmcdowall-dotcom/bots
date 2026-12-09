@@ -4,7 +4,7 @@
 export type OrderMethod = "collection" | "delivery";
 export type OrderTiming = "asap" | "scheduled";
 
-export type DietaryTag = "vegetarian" | "vegan" | "spicy" | "gluten_free";
+export type DietaryTag = "vegetarian" | "vegan" | "spicy";
 
 export interface Allergen {
   code: string;

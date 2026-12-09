@@ -1,0 +1,15 @@
+-- Removes gluten free from the menu entirely. The only place it existed was
+-- the "Gluten Free Base" option inside "Choose Your Base" (every pizza had
+-- that group attached, offering a choice between the standard base and a
+-- +£2.50 gluten-free one). With gluten free gone, that group would be left
+-- with a single required, free, already-defaulted option — a pointless
+-- "choose your one and only base" step — so the whole group goes, not just
+-- the one option.
+--
+-- Deleting the modifier_groups row cascades (on delete cascade) to its
+-- "modifiers" rows (both Classic Woodfired Base and Gluten Free Base) and to
+-- every product_modifier_groups link to it, for every pizza and any other
+-- product that had it attached. Past orders are unaffected: order_item
+-- modifiers are a name/price snapshot taken at order time, not a live
+-- reference to this table.
+delete from modifier_groups where name = 'Choose Your Base';

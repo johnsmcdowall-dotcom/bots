@@ -211,10 +211,10 @@ describe("Build Your Own Pizza (real menu data)", () => {
     promoCodes: seedPromoCodes,
   };
 
-  it("prices the base with no toppings at just the base price", () => {
+  it("prices with no toppings at just the base price", () => {
     const result = calculateOrder(
       {
-        lines: [{ productId: "p-build-your-own", quantity: 1, modifierOptionIds: ["mo-base-classic"] }],
+        lines: [{ productId: "p-build-your-own", quantity: 1, modifierOptionIds: [] }],
         method: "collection",
       },
       realDeps
@@ -229,13 +229,7 @@ describe("Build Your Own Pizza (real menu data)", () => {
           {
             productId: "p-build-your-own",
             quantity: 1,
-            modifierOptionIds: [
-              "mo-base-classic",
-              "mo-byo-mozzarella",
-              "mo-byo-honey",
-              "mo-byo-jalapeno",
-              "mo-byo-crispy-onion",
-            ],
+            modifierOptionIds: ["mo-byo-mozzarella", "mo-byo-honey", "mo-byo-jalapeno", "mo-byo-crispy-onion"],
           },
         ],
         method: "collection",
@@ -253,7 +247,6 @@ describe("Build Your Own Pizza (real menu data)", () => {
             productId: "p-build-your-own",
             quantity: 1,
             modifierOptionIds: [
-              "mo-base-classic",
               "mo-byo-mozzarella",
               "mo-byo-honey",
               "mo-byo-jalapeno",
@@ -280,7 +273,6 @@ describe("Build Your Own Pizza (real menu data)", () => {
               quantity: 1,
               // Every topping option that exists, plus a bogus 7th id.
               modifierOptionIds: [
-                "mo-base-classic",
                 "mo-byo-mozzarella",
                 "mo-byo-honey",
                 "mo-byo-jalapeno",
