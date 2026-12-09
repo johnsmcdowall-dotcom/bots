@@ -390,6 +390,25 @@ export const seedProducts: Product[] = [
     sortOrder: 1,
     modifierGroupIds: ["mg-remove"],
   },
+  {
+    id: "p-special-christmas",
+    categoryId: "cat-specials",
+    slug: "christmas-special",
+    name: "Christmas Special",
+    description: "San Marzano DOP tomato, Fior di Latte mozzarella, pancetta, brie & cranberry, finished with rosemary.",
+    priceMinor: 1300,
+    imageUrl: "placeholder:specials:0",
+    dietary: [],
+    allergens: ["gluten", "dairy"],
+    soldOut: false,
+    featured: true,
+    popular: false,
+    isNew: true,
+    stockLimited: false,
+    stockRemaining: null,
+    sortOrder: 2,
+    modifierGroupIds: PIZZA_MODS,
+  },
 
   // ---- Pizza Sandwiches (real Piccolo menu) ----
   {

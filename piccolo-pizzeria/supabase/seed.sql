@@ -108,6 +108,7 @@ insert into products (id, category_id, slug, name, description, price_minor, ima
   ('33333333-3333-3333-3333-000000000016', '11111111-1111-1111-1111-000000000001', 'build-your-own', 'Build Your Own Pizza', 'Our woodfired base with San Marzano DOP tomato & Fior di Latte mozzarella — any 4 toppings included, extra toppings £1 each.', 1300, 'placeholder:pizzas:1', '{}', '{gluten,dairy}', false, true, false, true, 9, false, null),
   ('33333333-3333-3333-3333-00000000000a', '11111111-1111-1111-1111-000000000002', 'buffalo-chicken-feta', 'Buffalo Chicken & Feta', 'Buffalo chicken, feta, finished with spring onion & house made ranch.', 1200, 'placeholder:specials:0', '{spicy}', '{gluten,dairy}', false, true, false, true, 0, false, null),
   ('33333333-3333-3333-3333-00000000000b', '11111111-1111-1111-1111-000000000002', 'this-weeks-special', 'This Week''s Special', 'A rotating special straight from the wood oven. Ask us what''s on today.', 1200, '/images/real/pizza-special-1.jpg', '{}', '{gluten,dairy}', false, true, false, false, 1, true, 6),
+  ('33333333-3333-3333-3333-000000000017', '11111111-1111-1111-1111-000000000002', 'christmas-special', 'Christmas Special', 'San Marzano DOP tomato, Fior di Latte mozzarella, pancetta, brie & cranberry, finished with rosemary.', 1300, 'placeholder:specials:0', '{}', '{gluten,dairy}', false, true, false, true, 2, false, null),
   ('33333333-3333-3333-3333-00000000000c', '11111111-1111-1111-1111-000000000003', 'pulled-pork-sandwich', 'Pulled Pork', 'BBQ pulled pork with homemade apple coleslaw, pickled red onion & finished with crispy onions.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy}', false, false, true, false, 0, false, null),
   ('33333333-3333-3333-3333-00000000000d', '11111111-1111-1111-1111-000000000003', 'chicken-tikka-sandwich', 'Chicken Tikka', 'Charred chunks of chicken tikka served with Indian style salad, house special sauce & crispy onions.', 1000, 'placeholder:sides:1', '{spicy}', '{gluten,dairy}', false, false, false, false, 1, false, null),
   ('33333333-3333-3333-3333-00000000000e', '11111111-1111-1111-1111-000000000003', 'mortadella-burrata-sandwich', 'Mortadella & Burrata', 'Italian ham served with fresh burrata, pesto and topped with crushed pistachios.', 1000, 'placeholder:sides:0', '{}', '{gluten,dairy,nuts}', true, true, false, false, 2, false, null),
@@ -141,7 +142,9 @@ insert into product_modifier_groups (product_id, modifier_group_id) values
   ('33333333-3333-3333-3333-00000000000b', '22222222-2222-2222-2222-000000000003'),
   ('33333333-3333-3333-3333-000000000010', '22222222-2222-2222-2222-000000000005'),
   ('33333333-3333-3333-3333-000000000016', '22222222-2222-2222-2222-000000000006'),
-  ('33333333-3333-3333-3333-000000000016', '22222222-2222-2222-2222-000000000003');
+  ('33333333-3333-3333-3333-000000000016', '22222222-2222-2222-2222-000000000003'),
+  ('33333333-3333-3333-3333-000000000017', '22222222-2222-2222-2222-000000000002'),
+  ('33333333-3333-3333-3333-000000000017', '22222222-2222-2222-2222-000000000003');
 
 -- ---------------------------------------------------------------------------
 -- Delivery zones
