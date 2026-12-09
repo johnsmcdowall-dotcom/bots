@@ -9,7 +9,7 @@ export function StoryTeaser() {
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:px-8">
         <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-char-800 lg:order-2">
           <Image
-            src="/images/real/trailer-exterior.jpg"
+            src="/images/real/trailer-exterior-new.jpg"
             alt="The Piccolo Pizzeria trailer"
             fill
             sizes="(min-width: 1024px) 50vw, 100vw"
