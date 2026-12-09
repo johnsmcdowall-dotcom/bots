@@ -12,6 +12,10 @@ import type { BusinessSettings } from "@/lib/types";
 
 export function BusinessSettingsEditor({ business }: { business: BusinessSettings }) {
   const [form, setForm] = useState(business);
+  // See ProductFormSheet's priceText for why: a controlled input whose value
+  // is recomputed from the £-minor number on every keystroke fights manual
+  // editing (clearing the field to retype snaps back mid-edit).
+  const [cashMaxText, setCashMaxText] = useState((business.cashOnCollectionMaxMinor / 100).toFixed(2));
   const [isPending, startTransition] = useTransition();
 
   function set<K extends keyof BusinessSettings>(key: K, value: BusinessSettings[K]) {
@@ -103,8 +107,14 @@ export function BusinessSettingsEditor({ business }: { business: BusinessSetting
               min={1}
               step="0.01"
               className="mt-1.5"
-              value={form.cashOnCollectionMaxMinor / 100}
-              onChange={(e) => set("cashOnCollectionMaxMinor", Math.round(Number(e.target.value) * 100))}
+              value={cashMaxText}
+              onChange={(e) => {
+                const text = e.target.value;
+                setCashMaxText(text);
+                const parsed = Number(text);
+                if (text.trim() !== "" && !Number.isNaN(parsed)) set("cashOnCollectionMaxMinor", Math.round(parsed * 100));
+              }}
+              onBlur={() => setCashMaxText((form.cashOnCollectionMaxMinor / 100).toFixed(2))}
             />
             <p className="mt-1 text-xs text-char-400">Orders above this must pay by card — keeps how much cash you&apos;re holding bounded.</p>
           </div>

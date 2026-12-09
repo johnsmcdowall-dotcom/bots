@@ -44,6 +44,12 @@ export function ProductFormSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const [form, setForm] = useState<ProductFormInput>(EMPTY);
+  // The price input's displayed text is tracked separately from the £-minor
+  // value it parses into — a controlled input whose value is recomputed
+  // from form.priceMinor on every keystroke (via toFixed(2)) fights manual
+  // editing: clearing the field to retype snaps back to a formatted value
+  // mid-edit, so digits pile up instead of replacing what was there.
+  const [priceText, setPriceText] = useState("0.00");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -70,8 +76,10 @@ export function ProductFormSheet({
         stockLimited: product.stockLimited,
         stockRemaining: product.stockRemaining,
       });
+      setPriceText((product.priceMinor / 100).toFixed(2));
     } else {
       setForm({ ...EMPTY, categoryId: categories[0]?.id ?? "" });
+      setPriceText("0.00");
     }
   }, [product, categories, open]);
 
@@ -127,8 +135,14 @@ export function ProductFormSheet({
                 min={0}
                 step={0.01}
                 className="mt-1.5"
-                value={(form.priceMinor / 100).toFixed(2)}
-                onChange={(e) => set("priceMinor", Math.round(Number(e.target.value) * 100))}
+                value={priceText}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  setPriceText(text);
+                  const parsed = Number(text);
+                  if (text.trim() !== "" && !Number.isNaN(parsed)) set("priceMinor", Math.round(parsed * 100));
+                }}
+                onBlur={() => setPriceText((form.priceMinor / 100).toFixed(2))}
               />
             </div>
             <div>
