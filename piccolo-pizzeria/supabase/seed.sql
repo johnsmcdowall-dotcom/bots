@@ -69,7 +69,7 @@ insert into modifier_groups (id, name, description, required, min_select, max_se
   ('22222222-2222-2222-2222-000000000003', 'Make It Yours', 'Any allergies or intolerances, please contact us before ordering', false, 0, 3, null, 0),
   ('22222222-2222-2222-2222-000000000004', 'Choose Your Dip', null, false, 0, 2, null, 0),
   ('22222222-2222-2222-2222-000000000005', 'Optional Extras', null, false, 0, 2, null, 0),
-  ('22222222-2222-2222-2222-000000000006', 'Choose Your Toppings', 'Any 4 toppings are included — extra toppings after that are £1 each', false, 0, 6, 4, 1);
+  ('22222222-2222-2222-2222-000000000006', 'Choose Your Toppings', 'Any 4 toppings are included — extra toppings after that are £1 each', false, 0, 8, 4, 1);
 
 insert into modifiers (id, group_id, name, price_minor, sold_out, is_default, sort_order) values
   ('44444444-4444-4444-4444-000000000003', '22222222-2222-2222-2222-000000000002', 'Extra Fior di Latte Mozzarella', 150, false, false, 0),
@@ -90,7 +90,18 @@ insert into modifiers (id, group_id, name, price_minor, sold_out, is_default, so
   ('44444444-4444-4444-4444-000000000012', '22222222-2222-2222-2222-000000000006', 'Jalapeños', 100, false, false, 2),
   ('44444444-4444-4444-4444-000000000013', '22222222-2222-2222-2222-000000000006', 'Crispy Onions', 100, false, false, 3),
   ('44444444-4444-4444-4444-000000000014', '22222222-2222-2222-2222-000000000006', 'Pickled Red Onion', 100, false, false, 4),
-  ('44444444-4444-4444-4444-000000000015', '22222222-2222-2222-2222-000000000006', 'Chorizo', 100, false, false, 5);
+  ('44444444-4444-4444-4444-000000000015', '22222222-2222-2222-2222-000000000006', 'Chorizo', 100, false, false, 5),
+  ('44444444-4444-4444-4444-000000000016', '22222222-2222-2222-2222-000000000006', 'Red Onion', 100, false, false, 6),
+  ('44444444-4444-4444-4444-000000000017', '22222222-2222-2222-2222-000000000006', 'Pepperoni', 150, false, false, 7),
+  ('44444444-4444-4444-4444-000000000018', '22222222-2222-2222-2222-000000000006', 'Italian Salami', 150, false, false, 8),
+  ('44444444-4444-4444-4444-000000000019', '22222222-2222-2222-2222-000000000006', 'Roasted Ham', 150, false, false, 9),
+  ('44444444-4444-4444-4444-00000000001a', '22222222-2222-2222-2222-000000000006', 'BBQ Pulled Pork', 150, false, false, 10),
+  ('44444444-4444-4444-4444-00000000001b', '22222222-2222-2222-2222-000000000006', 'Buffalo Chicken', 150, false, false, 11),
+  ('44444444-4444-4444-4444-00000000001c', '22222222-2222-2222-2222-000000000006', 'Roasted Peppers', 100, false, false, 12),
+  ('44444444-4444-4444-4444-00000000001d', '22222222-2222-2222-2222-000000000006', 'Chestnut Mushrooms', 100, false, false, 13),
+  ('44444444-4444-4444-4444-00000000001e', '22222222-2222-2222-2222-000000000006', 'Sweet Pineapple', 100, false, false, 14),
+  ('44444444-4444-4444-4444-00000000001f', '22222222-2222-2222-2222-000000000006', 'Goats Cheese', 100, false, false, 15),
+  ('44444444-4444-4444-4444-000000000020', '22222222-2222-2222-2222-000000000006', 'Feta', 100, false, false, 16);
 
 -- ---------------------------------------------------------------------------
 -- Products
