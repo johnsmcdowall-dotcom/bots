@@ -204,6 +204,16 @@ export interface OrderRow {
   updated_at: string;
 }
 
+export interface WalkInBookingRow {
+  id: string;
+  date_iso: string;
+  time: string;
+  method: string;
+  quantity: number;
+  created_at: string;
+  created_by: string | null;
+}
+
 export interface OrderItemRow {
   id: string;
   order_id: string;
@@ -267,6 +277,7 @@ export interface Database {
       customers: TableDef<CustomerRow>;
       addresses: TableDef<AddressRow>;
       orders: TableDef<OrderRow>;
+      walk_in_bookings: TableDef<WalkInBookingRow>;
       order_items: TableDef<OrderItemRow>;
       order_item_modifiers: TableDef<OrderItemModifierRow>;
       order_status_history: TableDef<OrderStatusHistoryRow>;

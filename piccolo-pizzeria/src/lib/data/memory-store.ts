@@ -1,5 +1,5 @@
 import "server-only";
-import type { OrderRecord } from "@/lib/types";
+import type { OrderRecord, WalkInBooking } from "@/lib/types";
 
 /**
  * Process-local order store used only when Supabase isn't configured, so
@@ -29,3 +29,7 @@ globalForEvents.__piccoloWebhookEvents = memoryWebhookEvents;
 const globalForIdempotency = globalThis as unknown as { __piccoloIdempotencyKeys?: Map<string, string> };
 export const memoryIdempotencyKeys: Map<string, string> = globalForIdempotency.__piccoloIdempotencyKeys ?? new Map();
 globalForIdempotency.__piccoloIdempotencyKeys = memoryIdempotencyKeys;
+
+const globalForWalkIns = globalThis as unknown as { __piccoloWalkIns?: Map<string, WalkInBooking> };
+export const memoryWalkIns: Map<string, WalkInBooking> = globalForWalkIns.__piccoloWalkIns ?? new Map();
+globalForWalkIns.__piccoloWalkIns = memoryWalkIns;

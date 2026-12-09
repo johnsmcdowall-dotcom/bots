@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, BellRing, RefreshCw } from "lucide-react";
 import { OrderCard } from "@/components/admin/OrderCard";
 import { PrepTimeControl } from "@/components/admin/PrepTimeControl";
+import { WalkInLogger } from "@/components/admin/WalkInLogger";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import type { OrderRecord, OrderStatus } from "@/lib/types";
+import type { OrderRecord, OrderStatus, WalkInBooking } from "@/lib/types";
 
 /**
  * Plays a short two-note chime via the Web Audio API — no audio file to
@@ -49,10 +50,14 @@ export function OrderBoard({
   initialOrders,
   minPrepMinutes,
   currentWaitMinutes,
+  initialWalkIns,
+  slotIntervalMinutes,
 }: {
   initialOrders: OrderRecord[];
   minPrepMinutes: number;
   currentWaitMinutes: number;
+  initialWalkIns: WalkInBooking[];
+  slotIntervalMinutes: number;
 }) {
   const [orders, setOrders] = useState(initialOrders);
   const [refreshing, setRefreshing] = useState(false);
@@ -149,6 +154,7 @@ export function OrderBoard({
         <h1 className="font-display text-3xl text-char-900">Live Orders</h1>
         <div className="flex items-center gap-3">
           <PrepTimeControl minPrepMinutes={minPrepMinutes} currentWaitMinutes={currentWaitMinutes} />
+          <WalkInLogger initialWalkIns={initialWalkIns} slotIntervalMinutes={slotIntervalMinutes} />
           <button
             onClick={enableAlerts}
             disabled={alertsEnabled}

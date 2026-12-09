@@ -1,8 +1,8 @@
 import "server-only";
-import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { memoryIdempotencyKeys, memoryOrders, memoryWebhookEvents } from "@/lib/data/memory-store";
 import { awardLoyaltyPoints } from "@/lib/data/loyalty";
+import { getWalkInCounts } from "@/lib/data/walkins";
 import { sendOrderReadyEmail } from "@/lib/email";
 import { addDaysToISODate, londonHHMM, londonWallTimeToUTC } from "@/lib/timezone";
 import type {
@@ -56,7 +56,14 @@ export async function getBookedCounts(dateISO: string, method: OrderMethod): Pro
     const dayEnd = londonWallTimeToUTC(addDaysToISODate(dateISO, 1), "00:00").toISOString();
     const pendingCutoff = new Date(Date.now() - PENDING_ORDER_HOLD_MINUTES * 60_000).toISOString();
 
-    const supabase = await getSupabaseServerClient();
+    // Capacity must be checked against every order regardless of who's
+    // asking — a guest customer's browser session has no (and must never
+    // get) read access to the orders table, so this can't use the
+    // cookie-bound client like a page render would. Only the aggregated
+    // per-slot counts this returns ever reach the HTTP caller, never raw
+    // order rows, so going through the service-role client here doesn't
+    // leak anything a guest couldn't already infer from the slot picker.
+    const supabase = getSupabaseAdminClient();
     if (!supabase) {
       const counts: Record<string, number> = {};
       for (const order of memoryOrders.values()) {
@@ -69,6 +76,9 @@ export async function getBookedCounts(dateISO: string, method: OrderMethod): Pro
         if (order.requestedTime < dayStart || order.requestedTime >= dayEnd) continue;
         const time = londonHHMM(new Date(order.requestedTime));
         counts[time] = (counts[time] ?? 0) + 1;
+      }
+      for (const [time, quantity] of Object.entries(await getWalkInCounts(dateISO, method))) {
+        counts[time] = (counts[time] ?? 0) + quantity;
       }
       return counts;
     }
@@ -87,6 +97,11 @@ export async function getBookedCounts(dateISO: string, method: OrderMethod): Pro
     for (const row of data as { requested_time: string }[]) {
       const time = londonHHMM(new Date(row.requested_time));
       counts[time] = (counts[time] ?? 0) + 1;
+    }
+    // Walk-ins hold the same oven capacity an online order for that slot
+    // would, even though they never appear in `orders` at all.
+    for (const [time, quantity] of Object.entries(await getWalkInCounts(dateISO, method))) {
+      counts[time] = (counts[time] ?? 0) + quantity;
     }
     return counts;
   } catch {

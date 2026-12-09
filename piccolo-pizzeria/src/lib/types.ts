@@ -250,3 +250,13 @@ export interface OrderRecord {
   paymentMethod: "card" | "cash";
   stripePaymentIntentId?: string;
 }
+
+/** A walk-in customer served in person, logged purely to hold the same slot capacity a matching online order would. */
+export interface WalkInBooking {
+  id: string;
+  dateISO: string;
+  time: string; // "HH:mm"
+  method: OrderMethod;
+  quantity: number;
+  createdAt: string;
+}
