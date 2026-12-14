@@ -235,7 +235,7 @@ export const seedProducts: Product[] = [
     name: "Hawaiian",
     description: "San Marzano DOP tomato, Fior di Latte mozzarella, roasted ham & sweet pineapple.",
     priceMinor: 1200,
-    imageUrl: "placeholder:pizzas:0",
+    imageUrl: "/images/real/hawaiian-pizza.jpg",
     dietary: [],
     allergens: ["gluten", "dairy"],
     soldOut: false,
