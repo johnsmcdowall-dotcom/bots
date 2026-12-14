@@ -111,7 +111,7 @@ const MM = 72 / 25.4; // PDF points per millimetre.
 const PAGE_W = 105 * MM;
 const PAGE_H = 148 * MM;
 const PANEL_H = PAGE_H / 2; // 74mm — the standing card's height, per table.
-const PANEL_MARGIN = 3.5 * MM;
+const PANEL_MARGIN = 3 * MM;
 
 type TentFonts = { display: PDFFont; regular: PDFFont; bold: PDFFont };
 
@@ -224,41 +224,42 @@ async function drawTentPanel(
 
   // Top-down cursor, measured from the fold (this panel's own "top"), same
   // for every panel regardless of which half of the sheet it ends up on.
-  let y = foldY - 3;
+  let y = foldY - 2;
 
   // The logo sits as its own, clearly separate line — a signature, not
   // part of the "SCAN TO ORDER" block beneath it. Kept at its original
-  // proportions; only the air around it changed.
+  // proportions; only the air around it changed, nudged toward the fold
+  // with noticeably more room before the heading starts.
   const logoSize = 8 * MM;
   d.image(logo, (PAGE_W - logoSize) / 2, y - logoSize, logoSize, logoSize);
-  y -= logoSize + 11;
+  y -= logoSize + 21;
 
   d.centeredText("SCAN TO ORDER", y, { size: 10.5, font: fonts.display, color: BRAND.black, charSpacing: 1.6 });
-  y -= 6.2;
+  y -= 5.5;
 
   // One subtle tricolour accent, as a divider — not a frame or a fill.
   const stripeW = 22 * MM;
-  d.flagStripe((PAGE_W - stripeW) / 2, y - 0.8, stripeW, 0.8);
-  y -= 0.8 + 3;
+  d.flagStripe((PAGE_W - stripeW) / 2, y - 0.7, stripeW, 0.7);
+  y -= 0.7 + 2;
 
   // The QR is the card's one functional element, sized to the 35-40mm
   // "comfortably scannable" range rather than squeezed to fit whatever is
   // left over — everything else above and below is budgeted around it.
   const qrSize = 35 * MM;
-  const qrPad = 1.3 * MM;
+  const qrPad = 1.1 * MM;
   const qrX = (PAGE_W - qrSize) / 2;
   const qrY = y - qrPad - qrSize;
   d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
   const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
-  y = qrY - qrPad - 2.8;
+  y = qrY - qrPad - 2.2;
 
   // The table number: the second thing a customer needs at a glance, set
   // with a touch of tracking to match the rest of the card's type rather
   // than sitting at plain default spacing.
   const tableLine = `TABLE ${table}`;
-  d.centeredText(tableLine, y - 11.5, { size: 16.5, font: fonts.display, color: BRAND.black, charSpacing: 0.6 });
-  y -= 11.5 + 6;
+  d.centeredText(tableLine, y - 11, { size: 16.5, font: fonts.display, color: BRAND.black, charSpacing: 0.6 });
+  y -= 11 + 5;
 
   // Small print — exactly the three lines asked for, nothing restated or
   // merged, each lightly tracked like a proper printed menu line rather
@@ -266,7 +267,7 @@ async function drawTentPanel(
   const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR TRAILER OUTSIDE."];
   for (const line of footerLines) {
     d.centeredText(line, y - 5, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.25 });
-    y -= 5.4;
+    y -= 5;
   }
 
   // Self-check, same purpose as the old poster card's: a future wording or
