@@ -25,7 +25,7 @@ export default async function AdminQrCodesPage() {
           href="/api/admin/qr-codes/pdf"
           className="flex items-center gap-2 rounded-full bg-fire-600 px-5 py-2.5 text-sm font-semibold text-cream-50 hover:bg-fire-700"
         >
-          <FileText className="h-4 w-4" /> Download Print-Ready PDF (all 30)
+          <FileText className="h-4 w-4" /> Download Print-Ready PDF (30 fold-up table cards)
         </a>
         <a
           href="/api/admin/qr-codes/zip"

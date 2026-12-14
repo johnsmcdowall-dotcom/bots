@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import QRCode from "qrcode";
 import JSZip from "jszip";
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, degrees, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { SITE_URL } from "@/lib/config";
 
@@ -105,15 +105,262 @@ function drawFlagStripe(page: PDFPage, x: number, y: number, width: number, heig
   page.drawRectangle({ x: x + third * 2, y, width: third, height, color: BRAND.flagRed });
 }
 
+const MM = 72 / 25.4; // PDF points per millimetre.
+
+/** A6 flat sheet (105 x 148mm), folded across its own horizontal centre into two 105 x 74mm faces. */
+const PAGE_W = 105 * MM;
+const PAGE_H = 148 * MM;
+const PANEL_H = PAGE_H / 2; // 74mm — the standing card's height, per table.
+const PANEL_MARGIN = 6 * MM;
+
+type TentFonts = { display: PDFFont; regular: PDFFont; bold: PDFFont };
+
 /**
- * One print-ready A5 card per table (420 x 595pt), designed to match the
- * real trailer and its oval signage — not a generic takeaway flyer: warm
- * ivory ground, black rule-work, the real logo asset embedded as-is, and
- * the Italian tricolour used only as a thin accent stripe (as it actually
- * appears on the trailer and inside the logo), never as a background.
- * Playfair Display + EB Garamond stand in for the oven-badge's own vintage
- * lettering — both open-licensed Google Fonts, embedded directly so the
- * PDF needs nothing at print time.
+ * A folded table tent isn't two independent cards glued back to back — it's
+ * one sheet, and the crease becomes its ridge once stood up, with each half
+ * sloping outward and down to its own outer edge resting on the table. Lay
+ * out a face as if it were the bottom half (fold at the top of the sheet,
+ * outer edge at the bottom — ordinary, unrotated page coordinates) and it
+ * reads correctly, right side up, to whoever is standing in front of it.
+ *
+ * The *top* half of the sheet is physically the same shape, but it faces
+ * the opposite way round the table. Printing it with that same "upright"
+ * content, merely shifted up the page, draws content that's upside down
+ * once folded — the ridge is at the *bottom* of that half's own region, so
+ * "ascenders toward the ridge" there means ascenders pointing away from the
+ * page's own up, i.e. the whole face needs to be rotated 180° within its
+ * region, not just repositioned. (This is exactly why print-shop table-tent
+ * templates ship with one half of the flat artwork upside down — it isn't
+ * an error in their file, it's what makes the folded card read right side
+ * up on both sides.)
+ *
+ * `panelDrawing` below is the one escape hatch for that: every element is
+ * authored once, in simple "bottom half" coordinates (y=0 at the outer
+ * edge, y=PANEL_H at the fold), and this wrapper silently rotates it 180°
+ * about the panel's own centre when `flip` is true.
+ */
+function panelDrawing(page: PDFPage, baseY: number, flip: boolean) {
+  const centerX = PAGE_W / 2;
+  const centerY = baseY + PANEL_H / 2;
+  const anchor = (x: number, yLocal: number) => {
+    const y = baseY + yLocal;
+    return flip ? { x: 2 * centerX - x, y: 2 * centerY - y, rotate: degrees(180) } : { x, y, rotate: degrees(0) };
+  };
+
+  return {
+    text(str: string, x: number, yLocal: number, opts: { size: number; font: PDFFont; color: ReturnType<typeof rgb> }) {
+      const a = anchor(x, yLocal);
+      page.drawText(str, { x: a.x, y: a.y, size: opts.size, font: opts.font, color: opts.color, rotate: a.rotate });
+    },
+    centeredText(str: string, yLocal: number, opts: { size: number; font: PDFFont; color: ReturnType<typeof rgb>; charSpacing?: number }) {
+      // Tracked text is laid out one character at a time (pdf-lib has no
+      // native letter-spacing) at its natural, unflipped position, then the
+      // *whole run* is flipped as a block — flipping character-by-character
+      // would also reverse the character order.
+      const spacing = opts.charSpacing ?? 0;
+      const naturalWidth = opts.font.widthOfTextAtSize(str, opts.size);
+      const totalWidth = naturalWidth + spacing * Math.max(str.length - 1, 0);
+      let x = (PAGE_W - totalWidth) / 2;
+      for (const char of str) {
+        this.text(char, x, yLocal, opts);
+        x += opts.font.widthOfTextAtSize(char, opts.size) + spacing;
+      }
+    },
+    image(img: PDFImage, x: number, yLocal: number, width: number, height: number) {
+      const a = anchor(x, yLocal);
+      page.drawImage(img, { x: a.x, y: a.y, width, height, rotate: a.rotate });
+    },
+    rect(x: number, yLocal: number, width: number, height: number, opts: { color?: ReturnType<typeof rgb>; borderColor?: ReturnType<typeof rgb>; borderWidth?: number }) {
+      const a = anchor(x, yLocal);
+      page.drawRectangle({ x: a.x, y: a.y, width, height, rotate: a.rotate, ...opts });
+    },
+    line(x1: number, y1Local: number, x2: number, y2Local: number, opts: { thickness: number; color: ReturnType<typeof rgb> }) {
+      // A line has no "reading direction", so reflecting its two endpoints
+      // about the panel's centre is already the full 180° rotation — no
+      // separate rotate flag needed.
+      const p1 = anchor(x1, y1Local);
+      const p2 = anchor(x2, y2Local);
+      page.drawLine({ start: { x: p1.x, y: p1.y }, end: { x: p2.x, y: p2.y }, ...opts });
+    },
+    flagStripe(x: number, yLocal: number, width: number, height: number) {
+      const third = width / 3;
+      this.rect(x, yLocal, third, height, { color: BRAND.flagGreen });
+      this.rect(x + third, yLocal, third, height, { color: BRAND.white });
+      this.rect(x + third * 2, yLocal, third, height, { color: BRAND.flagRed });
+    },
+  };
+}
+
+/**
+ * One face of the folded tent card — identical content on the top and
+ * bottom half of the sheet (same QR, same copy), each authored in plain
+ * "bottom half" coordinates via `panelDrawing` above, which takes care of
+ * rotating the top half so it reads correctly once folded. `baseY` is the
+ * bottom edge of this panel's own region on the page (0 for the lower
+ * face, PANEL_H for the upper one).
+ */
+async function drawTentPanel(
+  pdf: PDFDocument,
+  page: PDFPage,
+  baseY: number,
+  isTopPanel: boolean,
+  table: string,
+  fonts: TentFonts,
+  logo: PDFImage
+) {
+  const d = panelDrawing(page, baseY, isTopPanel);
+
+  const left = PANEL_MARGIN;
+  const right = PAGE_W - PANEL_MARGIN;
+  const foldY = PANEL_H - PANEL_MARGIN; // inset from the fold (this panel's own "top")
+  const outerY = PANEL_MARGIN; // inset from the outer trim edge (this panel's own "bottom")
+
+  // An open-sided bracket, not a closed box: the fold itself is a crease,
+  // not a printed edge, so the rule only runs along the three true trim
+  // edges of this face.
+  d.line(left, foldY, left, outerY, { thickness: 1, color: BRAND.black });
+  d.line(right, foldY, right, outerY, { thickness: 1, color: BRAND.black });
+  d.line(left, outerY, right, outerY, { thickness: 1, color: BRAND.black });
+
+  // Top-down cursor, measured from the fold (this panel's own "top"), same
+  // for every panel regardless of which half of the sheet it ends up on.
+  let y = foldY - 6;
+
+  const logoSize = 7 * MM;
+  d.image(logo, (PAGE_W - logoSize) / 2, y - logoSize, logoSize, logoSize);
+  y -= logoSize + 4;
+
+  d.centeredText("SCAN TO ORDER", y, { size: 11, font: fonts.display, color: BRAND.black, charSpacing: 1.4 });
+  y -= 8;
+
+  // One subtle tricolour accent, as a divider — not a frame or a fill.
+  const stripeW = 26 * MM;
+  d.flagStripe((PAGE_W - stripeW) / 2, y - 1.4, stripeW, 1.4);
+  y -= 1.4 + 6;
+
+  const qrSize = 24 * MM;
+  const qrPad = 2.5 * MM;
+  const qrX = (PAGE_W - qrSize) / 2;
+  const qrY = y - qrPad - qrSize;
+  d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
+  const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
+  d.image(qrPng, qrX, qrY, qrSize, qrSize);
+  y = qrY - qrPad - 6;
+
+  const tableLine = `TABLE ${table}`;
+  const tableLineWidth = fonts.display.widthOfTextAtSize(tableLine, 14);
+  d.text(tableLine, (PAGE_W - tableLineWidth) / 2, y - 10, { size: 14, font: fonts.display, color: BRAND.black });
+  y -= 10 + 8;
+
+  const footerLines = [
+    "ORDER FROM YOUR TABLE",
+    "PAY ONLINE OR CASH ON COLLECTION",
+    "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.",
+    "COLLECT FROM OUR TRAILER OUTSIDE.",
+  ];
+  for (const line of footerLines) {
+    const w = fonts.regular.widthOfTextAtSize(line, 5.1);
+    d.text(line, (PAGE_W - w) / 2, y - 5.1, { size: 5.1, font: fonts.regular, color: BRAND.charSoft });
+    y -= 5.9;
+  }
+
+  // Self-check, same purpose as the old poster card's: a future wording or
+  // sizing change that no longer fits this much smaller face fails loudly
+  // here instead of quietly overlapping the trim edge.
+  if (y < outerY) {
+    throw new Error(`QR tent card overflow on table ${table}: content reached y=${y.toFixed(1)}, below the ${outerY.toFixed(1)} outer margin`);
+  }
+}
+
+/** A dashed centre score-line with small fold ticks past each edge — the mark a printer scores and folds along, not part of the branded face. */
+function drawFoldLine(page: PDFPage) {
+  const y = PANEL_H;
+  const dash = 4;
+  const gap = 3;
+  for (let x = 0; x < PAGE_W; x += dash + gap) {
+    page.drawLine({ start: { x, y }, end: { x: Math.min(x + dash, PAGE_W), y }, thickness: 0.75, color: BRAND.charSoft });
+  }
+  // Short perpendicular ticks just inside each edge, the universal "fold here" mark.
+  for (const x of [PANEL_MARGIN / 2, PAGE_W - PANEL_MARGIN / 2]) {
+    page.drawLine({ start: { x, y: y - 4 }, end: { x, y: y + 4 }, thickness: 1, color: BRAND.black });
+  }
+}
+
+/**
+ * A single lead page ahead of the 30 table cards, explaining how to print
+ * and fold them — plain text plus a small schematic, since this PDF is
+ * handed straight to a print shop (or printed at home) with no other
+ * instructions attached.
+ */
+function drawInstructionsPage(pdf: PDFDocument, fonts: TentFonts) {
+  const page = pdf.addPage([PAGE_W, PAGE_H]);
+  page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: PAGE_H, color: BRAND.ivory });
+
+  let y = PAGE_H - 14 * MM;
+  centeredText(page, "PRINTING &", { y, size: 13, font: fonts.display, color: BRAND.black, pageWidth: PAGE_W, charSpacing: 1 });
+  y -= 16;
+  centeredText(page, "FOLDING INSTRUCTIONS", { y, size: 13, font: fonts.display, color: BRAND.black, pageWidth: PAGE_W, charSpacing: 1 });
+  y -= 20;
+
+  const bodyX = 10 * MM;
+  const bodyW = PAGE_W - bodyX * 2;
+  const lines = [
+    "Each table has its own A6 page (105 x 148mm) in this",
+    "PDF, one per table, 30 pages in total after this one.",
+    "",
+    "Print each page single-sided, at actual size (do not",
+    "scale to fit). 300 to 350gsm matte or silk card is a good",
+    "weight for a card that stands on its own.",
+    "",
+    "Fold each sheet in half along the centre line marked",
+    "below, so it stands up as a tent. Both halves show the",
+    "same QR code, so either side of the table can scan it.",
+    "",
+    "A matte laminate afterwards keeps it wipeable and",
+    "spill-resistant for ongoing use on the tables.",
+  ];
+  for (const line of lines) {
+    if (line) {
+      page.drawText(line, { x: bodyX, y, size: 8.3, font: fonts.regular, color: BRAND.charSoft, maxWidth: bodyW });
+    }
+    y -= 10.5;
+  }
+
+  // Small fold schematic: a card outline with a dashed centre line and an
+  // arrow curling round to a little standing tent — the shape in miniature.
+  y -= 10;
+  const diagW = 46 * MM;
+  const diagH = 30 * MM;
+  const diagX = (PAGE_W - diagW) / 2;
+  const diagTop = y;
+  page.drawRectangle({ x: diagX, y: diagTop - diagH, width: diagW, height: diagH, borderColor: BRAND.black, borderWidth: 1 });
+  const midY = diagTop - diagH / 2;
+  const dash = 3;
+  const gap = 2.5;
+  for (let x = diagX; x < diagX + diagW; x += dash + gap) {
+    page.drawLine({ start: { x, y: midY }, end: { x: Math.min(x + dash, diagX + diagW), y: midY }, thickness: 0.75, color: BRAND.charSoft });
+  }
+  centeredText(page, "FOLD HERE", { y: midY - 11, size: 5.5, font: fonts.bold, color: BRAND.charSoft, pageWidth: PAGE_W, charSpacing: 0.5 });
+
+  y = diagTop - diagH - 9;
+  // The resulting tent, side-on: two strokes meeting at a ridge.
+  const tentCx = PAGE_W / 2;
+  const tentW = 22 * MM;
+  const tentH = 11 * MM;
+  page.drawLine({ start: { x: tentCx - tentW / 2, y: y - tentH }, end: { x: tentCx, y }, thickness: 1.5, color: BRAND.black });
+  page.drawLine({ start: { x: tentCx, y }, end: { x: tentCx + tentW / 2, y: y - tentH }, thickness: 1.5, color: BRAND.black });
+  y -= tentH + 7;
+  centeredText(page, "STANDS LIKE THIS", { y, size: 6.5, font: fonts.bold, color: BRAND.black, pageWidth: PAGE_W, charSpacing: 1 });
+
+  drawFlagStripe(page, bodyX, 8 * MM, bodyW, 1.6);
+}
+
+/**
+ * The 30 printable table tent cards — one A6 sheet per table, folded down
+ * the middle into a small self-standing double-sided card (105mm wide,
+ * 74mm tall standing), rather than the old full-size poster card. Same
+ * warm-ivory/black/tricolour trailer palette and real logo asset as
+ * before, just a much smaller, plainer face to suit a pub table.
  */
 export async function generateQrPdf(): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -126,121 +373,22 @@ export async function generateQrPdf(): Promise<Uint8Array> {
     loadLogo(),
   ]);
 
-  const display = await pdf.embedFont(displayBold);
-  const regular = await pdf.embedFont(bodyRegular);
-  const bold = await pdf.embedFont(bodyBold);
+  const fonts: TentFonts = {
+    display: await pdf.embedFont(displayBold),
+    regular: await pdf.embedFont(bodyRegular),
+    bold: await pdf.embedFont(bodyBold),
+  };
   const logo = await pdf.embedPng(logoBytes);
 
-  const PAGE_W = 420;
-  const PAGE_H = 595;
-  const MARGIN = 28;
+  drawInstructionsPage(pdf, fonts);
 
   for (const table of TABLE_NUMBERS) {
     const page = pdf.addPage([PAGE_W, PAGE_H]);
     page.drawRectangle({ x: 0, y: 0, width: PAGE_W, height: PAGE_H, color: BRAND.ivory });
 
-    // Double-rule border, echoing the logo's own concentric rings.
-    page.drawRectangle({
-      x: MARGIN,
-      y: MARGIN,
-      width: PAGE_W - MARGIN * 2,
-      height: PAGE_H - MARGIN * 2,
-      borderColor: BRAND.black,
-      borderWidth: 1.5,
-    });
-    page.drawRectangle({
-      x: MARGIN + 5,
-      y: MARGIN + 5,
-      width: PAGE_W - (MARGIN + 5) * 2,
-      height: PAGE_H - (MARGIN + 5) * 2,
-      borderColor: BRAND.black,
-      borderWidth: 0.5,
-    });
-
-    const innerX = MARGIN + 16;
-    const innerW = PAGE_W - innerX * 2;
-
-    // Single top-down cursor for every element below, so nothing is ever
-    // positioned from a fixed offset that the cascade above it could run
-    // into — each block consumes exactly the height it needs and hands the
-    // next one a fresh y. (The whole card's content is budgeted to this
-    // cursor on purpose — see the sum check in qr-codes.test.ts.)
-    let y = PAGE_H - MARGIN - 16;
-
-    // Top tricolour accent, just inside the border.
-    drawFlagStripe(page, innerX, y - 4, innerW, 4);
-    y -= 4 + 14;
-
-    // Logo medallion — the real supplied badge, used as-is rather than
-    // recreated, exactly as it appears on the trailer itself.
-    const logoSize = 108;
-    page.drawImage(logo, { x: (PAGE_W - logoSize) / 2, y: y - logoSize, width: logoSize, height: logoSize });
-    y -= logoSize + 12;
-
-    centeredText(page, "AUTHENTIC ARTISAN PIZZA", { y, size: 11, font: bold, color: BRAND.charSoft, pageWidth: PAGE_W, charSpacing: 2.2 });
-    y -= 18;
-
-    page.drawLine({ start: { x: innerX + 70, y }, end: { x: PAGE_W - innerX - 70, y }, thickness: 0.75, color: BRAND.black });
-    y -= 24;
-
-    const tableLine = `TABLE ${table}`;
-    const tableLineWidth = display.widthOfTextAtSize(tableLine, 30);
-    page.drawText(tableLine, { x: (PAGE_W - tableLineWidth) / 2, y, size: 30, font: display, color: BRAND.black });
-    y -= 16;
-
-    page.drawLine({ start: { x: innerX + 70, y }, end: { x: PAGE_W - innerX - 70, y }, thickness: 0.75, color: BRAND.black });
-    y -= 16;
-
-    // QR code on its own pure-white card for maximum, reliable contrast.
-    const qrSize = 146;
-    const qrPad = 11;
-    const qrX = (PAGE_W - qrSize) / 2;
-    const qrBoxTop = y;
-    const qrY = qrBoxTop - qrPad - qrSize;
-    page.drawRectangle({
-      x: qrX - qrPad,
-      y: qrY - qrPad,
-      width: qrSize + qrPad * 2,
-      height: qrSize + qrPad * 2,
-      color: BRAND.white,
-      borderColor: BRAND.black,
-      borderWidth: 1,
-    });
-    const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
-    page.drawImage(qrPng, { x: qrX, y: qrY, width: qrSize, height: qrSize });
-    y = qrY - qrPad - 14;
-
-    // Instructions — the exact wording requested, each its own line, in the
-    // same vintage serif as the body of a traditional Italian menu board.
-    const instructionLines = ["SCAN TO VIEW OUR MENU", "ORDER FROM YOUR TABLE", "PAY ONLINE OR CASH ON COLLECTION"];
-    for (const line of instructionLines) {
-      centeredText(page, line, { y, size: 9.5, font: bold, color: BRAND.black, pageWidth: PAGE_W, charSpacing: 0.4 });
-      y -= 13;
-    }
-
-    y -= 6;
-    const noteLines = ["We'll text you when your order is ready.", "Collect from our pizza trailer outside."];
-    for (const line of noteLines) {
-      const w = regular.widthOfTextAtSize(line, 9.5);
-      page.drawText(line, { x: (PAGE_W - w) / 2, y, size: 9.5, font: regular, color: BRAND.charSoft });
-      y -= 12;
-    }
-
-    y -= 8;
-    // Bottom tricolour accent, mirroring the top one.
-    drawFlagStripe(page, innerX, y, innerW, 4);
-    y -= 4 + 12;
-
-    const url = "piccolopizzeria.co.uk";
-    const urlWidth = regular.widthOfTextAtSize(url, 9);
-    page.drawText(url, { x: (PAGE_W - urlWidth) / 2, y, size: 9, font: regular, color: BRAND.charSoft });
-
-    // Self-check: every element above is budgeted against MARGIN purely by
-    // arithmetic, so a future wording/size tweak that overflows the card
-    // fails loudly here instead of silently overlapping the border.
-    if (y < MARGIN + 4) {
-      throw new Error(`QR card layout overflow: content reached y=${y.toFixed(1)}, below the ${MARGIN}pt margin`);
-    }
+    await drawTentPanel(pdf, page, 0, false, table, fonts, logo);
+    await drawTentPanel(pdf, page, PANEL_H, true, table, fonts, logo);
+    drawFoldLine(page);
   }
 
   return pdf.save();

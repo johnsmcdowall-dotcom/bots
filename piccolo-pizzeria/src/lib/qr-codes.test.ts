@@ -38,12 +38,18 @@ describe("generateAllQrZip", () => {
 });
 
 describe("generateQrPdf", () => {
-  it("produces a 30-page PDF", async () => {
+  it("produces a 31-page PDF: one fold/print instructions page, then 30 table tent cards", async () => {
     const pdfBytes = await generateQrPdf();
     expect(Buffer.from(pdfBytes.subarray(0, 5)).toString("ascii")).toBe("%PDF-");
 
     const { PDFDocument } = await import("pdf-lib");
     const doc = await PDFDocument.load(pdfBytes);
-    expect(doc.getPageCount()).toBe(30);
+    expect(doc.getPageCount()).toBe(31);
+
+    // Each table page is a small A6 sheet (105 x 148mm), not the old A5 poster.
+    const firstTablePage = doc.getPage(1);
+    const { width, height } = firstTablePage.getSize();
+    expect(width).toBeCloseTo((105 * 72) / 25.4, 0);
+    expect(height).toBeCloseTo((148 * 72) / 25.4, 0);
   }, 20_000);
 });
