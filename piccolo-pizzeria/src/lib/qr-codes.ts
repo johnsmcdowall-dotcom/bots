@@ -111,7 +111,7 @@ const MM = 72 / 25.4; // PDF points per millimetre.
 const PAGE_W = 105 * MM;
 const PAGE_H = 148 * MM;
 const PANEL_H = PAGE_H / 2; // 74mm — the standing card's height, per table.
-const PANEL_MARGIN = 6 * MM;
+const PANEL_MARGIN = 5 * MM;
 
 type TentFonts = { display: PDFFont; regular: PDFFont; bold: PDFFont };
 
@@ -226,42 +226,49 @@ async function drawTentPanel(
   // for every panel regardless of which half of the sheet it ends up on.
   let y = foldY - 6;
 
-  const logoSize = 7 * MM;
+  // A bigger logo than the first pass, with deliberate clear air beneath it
+  // before "SCAN TO ORDER" starts — the two were sitting close enough to
+  // touch before.
+  const logoSize = 10 * MM;
   d.image(logo, (PAGE_W - logoSize) / 2, y - logoSize, logoSize, logoSize);
-  y -= logoSize + 4;
+  y -= logoSize + 7;
 
   d.centeredText("SCAN TO ORDER", y, { size: 11, font: fonts.display, color: BRAND.black, charSpacing: 1.4 });
   y -= 8;
 
   // One subtle tricolour accent, as a divider — not a frame or a fill.
-  const stripeW = 26 * MM;
-  d.flagStripe((PAGE_W - stripeW) / 2, y - 1.4, stripeW, 1.4);
-  y -= 1.4 + 6;
+  const stripeW = 24 * MM;
+  d.flagStripe((PAGE_W - stripeW) / 2, y - 1, stripeW, 1);
+  y -= 1 + 4;
 
-  const qrSize = 24 * MM;
-  const qrPad = 2.5 * MM;
+  // The QR is the one thing on this card a customer actually has to act
+  // on, so it gets first claim on whatever space the smaller, fixed-size
+  // elements above and below don't need.
+  const qrSize = 26.5 * MM;
+  const qrPad = 1.8 * MM;
   const qrX = (PAGE_W - qrSize) / 2;
   const qrY = y - qrPad - qrSize;
   d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
   const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
-  y = qrY - qrPad - 6;
+  y = qrY - qrPad - 5;
 
+  // The table number is the second thing a customer needs at a glance
+  // (to confirm they scanned the right one) — sized to be read from across
+  // the table, not just up close.
   const tableLine = `TABLE ${table}`;
-  const tableLineWidth = fonts.display.widthOfTextAtSize(tableLine, 14);
-  d.text(tableLine, (PAGE_W - tableLineWidth) / 2, y - 10, { size: 14, font: fonts.display, color: BRAND.black });
-  y -= 10 + 8;
+  const tableLineWidth = fonts.display.widthOfTextAtSize(tableLine, 18);
+  d.text(tableLine, (PAGE_W - tableLineWidth) / 2, y - 13, { size: 18, font: fonts.display, color: BRAND.black });
+  y -= 13 + 8;
 
-  const footerLines = [
-    "ORDER FROM YOUR TABLE",
-    "PAY ONLINE OR CASH ON COLLECTION",
-    "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.",
-    "COLLECT FROM OUR TRAILER OUTSIDE.",
-  ];
+  // Small print, simplified to the two things that matter — how to pay,
+  // and what happens next — rather than restating "order from your table"
+  // (already obvious) or splitting collection across its own line.
+  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU - COLLECT FROM OUR TRAILER OUTSIDE"];
   for (const line of footerLines) {
-    const w = fonts.regular.widthOfTextAtSize(line, 5.1);
-    d.text(line, (PAGE_W - w) / 2, y - 5.1, { size: 5.1, font: fonts.regular, color: BRAND.charSoft });
-    y -= 5.9;
+    const w = fonts.regular.widthOfTextAtSize(line, 6);
+    d.text(line, (PAGE_W - w) / 2, y - 6, { size: 6, font: fonts.regular, color: BRAND.charSoft });
+    y -= 7.3;
   }
 
   // Self-check, same purpose as the old poster card's: a future wording or
