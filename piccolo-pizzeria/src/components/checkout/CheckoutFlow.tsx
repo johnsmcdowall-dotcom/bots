@@ -33,6 +33,7 @@ export function CheckoutFlow({ business }: { business: BusinessSettings }) {
   const scheduledDate = useBasketStore((s) => s.scheduledDate);
   const scheduledTime = useBasketStore((s) => s.scheduledTime);
   const promoCode = useBasketStore((s) => s.promoCode);
+  const tableNumber = useBasketStore((s) => s.tableNumber);
   const clear = useBasketStore((s) => s.clear);
   const ensureCheckoutAttemptId = useBasketStore((s) => s.ensureCheckoutAttemptId);
 
@@ -96,6 +97,7 @@ export function CheckoutFlow({ business }: { business: BusinessSettings }) {
           scheduledDate: scheduledDate ?? undefined,
           scheduledTime: scheduledTime ?? undefined,
           promoCode: promoCode || undefined,
+          tableNumber: tableNumber || undefined,
           customer: {
             firstName: values.firstName,
             lastName: values.lastName,
@@ -148,6 +150,7 @@ export function CheckoutFlow({ business }: { business: BusinessSettings }) {
               onSubmit={handleSubmit}
               cashOnCollectionAvailable={cashOnCollectionAvailable}
               cashOnCollectionMaxMinor={business.cashOnCollectionMaxMinor}
+              tableNumber={tableNumber}
             />
           ) : (
             <div>

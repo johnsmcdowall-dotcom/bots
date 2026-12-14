@@ -20,8 +20,8 @@ export async function updateOrderStatusAction(orderId: string, status: OrderStat
 }
 
 export async function markOrderCashCollectedAction(orderId: string) {
-  await requireStaff();
-  await markOrderCashCollected(orderId);
+  const profile = await requireStaff();
+  await markOrderCashCollected(orderId, profile.email);
   revalidatePath("/admin/orders");
   revalidatePath("/admin");
   return { success: true };

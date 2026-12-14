@@ -11,6 +11,12 @@ interface BasketState {
   scheduledDate: string | null; // "YYYY-MM-DD"
   scheduledTime: string | null; // "HH:mm"
   promoCode: string;
+  // Two-digit table number (01-30) captured from a `?table=NN` QR link at
+  // the Elm Tree Social Club (see TableNumberCapture). Deliberately NOT
+  // reset by clear() — the customer is still sitting at the same table and
+  // may order again — and never user-editable: it only ever changes by
+  // scanning a (possibly different) table's QR code.
+  tableNumber: string | null;
   // Stable id for the current checkout attempt, sent to the server as an
   // idempotency key. Lazily generated (not on every page load — only once
   // checkout actually starts) and persisted alongside the rest of the
@@ -31,6 +37,7 @@ interface BasketState {
   setTiming: (timing: OrderTiming) => void;
   setSchedule: (date: string | null, time: string | null) => void;
   setPromoCode: (code: string) => void;
+  setTableNumber: (tableNumber: string | null) => void;
   ensureCheckoutAttemptId: () => string;
   itemCount: () => number;
   subtotalMinor: () => number;
@@ -50,6 +57,7 @@ export const useBasketStore = create<BasketState>()(
       scheduledDate: null,
       scheduledTime: null,
       promoCode: "",
+      tableNumber: null,
       checkoutAttemptId: null,
       addLine: (line) =>
         set((state) => ({
@@ -77,6 +85,7 @@ export const useBasketStore = create<BasketState>()(
         }),
       setSchedule: (scheduledDate, scheduledTime) => set({ scheduledDate, scheduledTime, checkoutAttemptId: null }),
       setPromoCode: (promoCode) => set({ promoCode, checkoutAttemptId: null }),
+      setTableNumber: (tableNumber) => set({ tableNumber }),
       ensureCheckoutAttemptId: () => {
         const existing = get().checkoutAttemptId;
         if (existing) return existing;

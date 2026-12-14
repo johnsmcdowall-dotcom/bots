@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MapPin, X } from "lucide-react";
+import { useBasketStore } from "@/store/basket-store";
 
 const STORAGE_KEY = "piccolo:club-pickup-banner";
 
@@ -18,6 +19,7 @@ const STORAGE_KEY = "piccolo:club-pickup-banner";
 export function ClubPickupBanner() {
   const searchParams = useSearchParams();
   const [visible, setVisible] = useState(false);
+  const tableNumber = useBasketStore((s) => s.tableNumber);
 
   useEffect(() => {
     let stored: string | null = null;
@@ -54,7 +56,11 @@ export function ClubPickupBanner() {
     <div className="flex items-center gap-3 bg-fire-500/10 px-4 py-2.5 text-sm text-fire-800 sm:px-6">
       <div className="mx-auto flex max-w-3xl flex-1 items-center gap-2">
         <MapPin className="h-4 w-4 shrink-0 text-fire-600" />
-        <span>Ordering from inside the Elm Tree Club? Collect your pizza from the trailer in the car park when it&apos;s ready.</span>
+        <span>
+          {tableNumber
+            ? `You're ordering from Table ${tableNumber} inside the Elm Tree Club — we'll text you the moment it's ready. Collect from our trailer in the car park outside.`
+            : "Ordering from inside the Elm Tree Club? Collect your pizza from the trailer in the car park when it's ready."}
+        </span>
       </div>
       <button onClick={dismiss} aria-label="Dismiss" className="shrink-0 text-fire-600 hover:text-fire-800">
         <X className="h-4 w-4" />

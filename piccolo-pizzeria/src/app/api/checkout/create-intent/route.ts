@@ -132,6 +132,7 @@ export async function POST(request: NextRequest) {
     totalMinor: priced.totalMinor,
     promoCode: priced.promoCode,
     paymentMethod: input.paymentMethod,
+    tableNumber: input.tableNumber,
     idempotencyKey: input.idempotencyKey,
   });
 

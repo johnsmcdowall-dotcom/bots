@@ -83,9 +83,13 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold uppercase tracking-wide text-char-400">
             {order.method === "delivery" ? "Delivery" : "Collection"}
+            {order.tableNumber && <span className="ml-2 rounded-full bg-fire-500 px-2.5 py-1 text-xs text-cream-50">Table {order.tableNumber}</span>}
           </span>
           <span className="font-display text-lg text-char-900">{formatOrderDateTime(order.requestedTime)}</span>
         </div>
+        {order.tableNumber && (
+          <p className="mt-2 text-xs text-char-400">We&apos;ll text you — collect from our trailer outside when it&apos;s ready.</p>
+        )}
 
         <Separator className="my-6" />
 

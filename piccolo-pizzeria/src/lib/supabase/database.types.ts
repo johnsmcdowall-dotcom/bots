@@ -201,6 +201,12 @@ export interface OrderRow {
   stripe_payment_intent_id: string | null;
   customer_id: string | null;
   idempotency_key: string | null;
+  table_number: string | null;
+  cash_received_at: string | null;
+  cash_received_by: string | null;
+  ready_sms_sent_at: string | null;
+  ready_sms_status: string | null;
+  ready_sms_error: string | null;
   created_at: string;
   updated_at: string;
 }

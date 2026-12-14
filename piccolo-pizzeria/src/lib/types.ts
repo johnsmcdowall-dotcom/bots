@@ -255,6 +255,12 @@ export interface OrderRecord {
   paymentStatus: "pending" | "paid" | "failed";
   paymentMethod: "card" | "cash";
   stripePaymentIntentId?: string;
+  /** Two-digit table number (01-30) from the Elm Tree Social Club QR code, if this order came from one. */
+  tableNumber?: string;
+  cashReceivedAt?: string;
+  cashReceivedBy?: string;
+  readySmsStatus?: "sent" | "failed";
+  readySmsSentAt?: string;
 }
 
 /** A walk-in customer served in person, logged purely to hold the same slot capacity a matching online order would. */

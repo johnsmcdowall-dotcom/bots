@@ -4,6 +4,7 @@ import {
   getBookedCounts,
   getOrderByIdempotencyKey,
   getOrderById,
+  markOrderCashCollected,
   markOrderPaid,
   markOrderPaymentFailed,
   updateOrderStatus,
@@ -261,5 +262,65 @@ describe("updateOrderStatus ready-email dedup (Stage 4)", () => {
     expect(readyEmailCalls()).toBe(2);
 
     infoSpy.mockRestore();
+  });
+
+  it("also attempts the ready SMS once per genuine transition and records the outcome on the order (Stage 5 — QR table ordering)", async () => {
+    const order = await makeOrder();
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+    const readySmsAttempts = () => infoSpy.mock.calls.filter((c) => String(c[0]).includes("[sms:skipped")).length;
+
+    await updateOrderStatus(order.id, "accepted");
+    await updateOrderStatus(order.id, "preparing");
+    await updateOrderStatus(order.id, "ready");
+    expect(readySmsAttempts()).toBe(1);
+
+    // No Twilio env vars in this test environment, so sendSms no-ops — the
+    // same demo-safe behaviour the real app has until Twilio is configured —
+    // but the attempt (and its outcome) must still be recorded.
+    const updated = await getOrderById(order.id);
+    expect(updated?.readySmsStatus).toBe("failed");
+    expect(updated?.readySmsSentAt).toBeTruthy();
+
+    // A duplicate click on the same status must not re-attempt the text.
+    await updateOrderStatus(order.id, "ready");
+    expect(readySmsAttempts()).toBe(1);
+
+    infoSpy.mockRestore();
+  });
+});
+
+describe("table number (QR table ordering)", () => {
+  it("is persisted on the order when the checkout attempt carries one", async () => {
+    const { order } = await createPendingOrder({ ...orderInput({ idempotencyKey: crypto.randomUUID() }), tableNumber: "07" });
+    expect(order.tableNumber).toBe("07");
+
+    const fetched = await getOrderById(order.id);
+    expect(fetched?.tableNumber).toBe("07");
+  });
+
+  it("leaves tableNumber unset for a normal, non-table order", async () => {
+    const { order } = await createPendingOrder(orderInput({ idempotencyKey: crypto.randomUUID() }));
+    expect(order.tableNumber).toBeUndefined();
+  });
+});
+
+describe("markOrderCashCollected (Stage 1 — QR table ordering)", () => {
+  it("records who confirmed cash and when, and is idempotent against a double-tap", async () => {
+    const { order } = await createPendingOrder({ ...orderInput({ idempotencyKey: crypto.randomUUID() }), paymentMethod: "cash" });
+    expect(order.paymentStatus).toBe("pending");
+
+    await markOrderCashCollected(order.id, "staff@piccolopizzeria.co.uk");
+    const afterFirst = await getOrderById(order.id);
+    expect(afterFirst?.paymentStatus).toBe("paid");
+    expect(afterFirst?.cashReceivedBy).toBe("staff@piccolopizzeria.co.uk");
+    expect(afterFirst?.cashReceivedAt).toBeTruthy();
+
+    // A second, racing confirmation (double-tap, two staff tabs) must not
+    // overwrite who/when the first confirmation recorded.
+    await markOrderCashCollected(order.id, "someone-else@piccolopizzeria.co.uk");
+    const afterSecond = await getOrderById(order.id);
+    expect(afterSecond?.cashReceivedBy).toBe("staff@piccolopizzeria.co.uk");
+    expect(afterSecond?.cashReceivedAt).toBe(afterFirst?.cashReceivedAt);
   });
 });

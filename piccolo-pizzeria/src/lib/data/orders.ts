@@ -4,6 +4,7 @@ import { memoryIdempotencyKeys, memoryOrders, memoryWebhookEvents } from "@/lib/
 import { awardLoyaltyPoints } from "@/lib/data/loyalty";
 import { getWalkInCounts } from "@/lib/data/walkins";
 import { sendOrderReadyEmail } from "@/lib/email";
+import { sendOrderReadySms } from "@/lib/sms";
 import { addDaysToISODate, londonHHMM, londonWallTimeToUTC } from "@/lib/timezone";
 import type {
   OrderItemRecord,
@@ -129,6 +130,9 @@ export interface CreatePendingOrderInput {
   totalMinor: number;
   promoCode?: string;
   paymentMethod: "card" | "cash";
+  // Two-digit table number (01-30), already validated against that range by
+  // checkoutRequestSchema — null/undefined for a normal, non-table order.
+  tableNumber?: string;
   // Stable per-checkout-attempt id from the client (see checkoutRequestSchema).
   // The single source of truth for "has this exact attempt already been
   // handled" — see the isNew flag on the return value.
@@ -173,6 +177,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput): Promis
     promoCode: input.promoCode,
     paymentStatus: "pending",
     paymentMethod: input.paymentMethod,
+    tableNumber: input.tableNumber,
   };
 
   const supabase = getSupabaseAdminClient();
@@ -214,6 +219,7 @@ export async function createPendingOrder(input: CreatePendingOrderInput): Promis
     promo_code: order.promoCode ?? null,
     payment_status: order.paymentStatus,
     payment_method: order.paymentMethod,
+    table_number: order.tableNumber ?? null,
     idempotency_key: input.idempotencyKey,
   });
   if (orderError) {
@@ -341,6 +347,11 @@ function mapRowToOrder(row: OrderRow, items: OrderItemRow[], modifiers: OrderIte
     paymentStatus: row.payment_status as OrderRecord["paymentStatus"],
     paymentMethod: row.payment_method as OrderRecord["paymentMethod"],
     stripePaymentIntentId: row.stripe_payment_intent_id ?? undefined,
+    tableNumber: row.table_number ?? undefined,
+    cashReceivedAt: row.cash_received_at ?? undefined,
+    cashReceivedBy: row.cash_received_by ?? undefined,
+    readySmsStatus: (row.ready_sms_status as OrderRecord["readySmsStatus"]) ?? undefined,
+    readySmsSentAt: row.ready_sms_sent_at ?? undefined,
   };
 }
 
@@ -481,16 +492,31 @@ export async function markOrderPaid(orderId: string): Promise<boolean> {
  * Staff confirm cash in hand at pickup — the one case where a human, not a
  * webhook, is the source of truth for payment. Deliberately doesn't touch
  * `status`: a cash order is already "received" (or further along) from the
- * moment it's created, this only closes out the payment side.
+ * moment it's created, this only closes out the payment side. Records who
+ * confirmed it and when, for the admin board's audit trail.
+ *
+ * Same atomic-claim shape as markOrderPaid, for the same reason: a plain
+ * "read then write" would let a double-tap on the button (or two staff
+ * tabs) both see "not yet paid" and both write — harmless to the money, but
+ * it would overwrite the first confirmation's cash_received_by/at with the
+ * second tap's. The `.neq("payment_status", "paid")` update only actually
+ * matches a row for the tap that genuinely makes the transition.
  */
-export async function markOrderCashCollected(orderId: string): Promise<void> {
+export async function markOrderCashCollected(orderId: string, confirmedBy: string): Promise<void> {
   const supabase = getSupabaseAdminClient();
   if (!supabase) {
     const order = memoryOrders.get(orderId);
-    if (order) order.paymentStatus = "paid";
+    if (!order || order.paymentStatus === "paid") return;
+    order.paymentStatus = "paid";
+    order.cashReceivedAt = new Date().toISOString();
+    order.cashReceivedBy = confirmedBy;
     return;
   }
-  await supabase.from("orders").update({ payment_status: "paid" }).eq("id", orderId);
+  await supabase
+    .from("orders")
+    .update({ payment_status: "paid", cash_received_at: new Date().toISOString(), cash_received_by: confirmedBy })
+    .eq("id", orderId)
+    .neq("payment_status", "paid");
 }
 
 export async function markOrderPaymentFailed(orderId: string): Promise<void> {
@@ -526,7 +552,14 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus, ch
     if (!order || order.status === status) return;
     order.status = status;
     // No live Realtime broadcast in memory-store mode (no Supabase to send through).
-    if (status === "ready") await sendOrderReadyEmail(order);
+    if (status === "ready") {
+      await sendOrderReadyEmail(order);
+      // SMS failure must never block the status change that already
+      // happened above — only the record of the attempt is affected.
+      const sms = await sendOrderReadySms(order);
+      order.readySmsStatus = sms.ok ? "sent" : "failed";
+      order.readySmsSentAt = new Date().toISOString();
+    }
     return;
   }
 
@@ -558,7 +591,21 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus, ch
 
   if (status === "ready") {
     const order = await loadOrderFromSupabase(supabase, orderId);
-    if (order) await sendOrderReadyEmail(order);
+    if (order) {
+      await sendOrderReadyEmail(order);
+      // Logged on the order for staff visibility (requirement: log SMS
+      // delivery attempts/failures) — a failed text never undoes the status
+      // change or the email that already went out above.
+      const sms = await sendOrderReadySms(order);
+      await supabase
+        .from("orders")
+        .update({
+          ready_sms_sent_at: new Date().toISOString(),
+          ready_sms_status: sms.ok ? "sent" : "failed",
+          ready_sms_error: sms.ok ? null : (sms.error ?? "unknown"),
+        })
+        .eq("id", orderId);
+    }
   }
 }
 

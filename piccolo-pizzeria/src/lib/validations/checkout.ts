@@ -42,6 +42,14 @@ export const checkoutRequestSchema = z
     address: addressSchema.optional(),
     notes: z.string().max(280).optional(),
     paymentMethod: z.enum(["card", "cash"]).default("card"),
+    // Two-digit table number (01-30) from a QR scan at the Elm Tree Social
+    // Club. Never customer-editable client-side — see TableNumberCapture —
+    // but still re-validated here since this endpoint trusts nothing the
+    // client sends without checking it.
+    tableNumber: z
+      .string()
+      .regex(/^(0[1-9]|[12][0-9]|30)$/, "Invalid table number")
+      .optional(),
     // Stable per-checkout-attempt id, generated once client-side and
     // persisted alongside the basket so it survives a page refresh. Lets
     // the server recognise "this exact attempt already happened" instead of

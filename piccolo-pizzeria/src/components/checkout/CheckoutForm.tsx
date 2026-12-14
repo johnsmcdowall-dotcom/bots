@@ -18,6 +18,7 @@ export function CheckoutForm({
   serverError,
   cashOnCollectionAvailable,
   cashOnCollectionMaxMinor,
+  tableNumber,
   onSubmit,
 }: {
   method: OrderMethod;
@@ -25,6 +26,7 @@ export function CheckoutForm({
   serverError: string | null;
   cashOnCollectionAvailable: boolean;
   cashOnCollectionMaxMinor: number;
+  tableNumber?: string | null;
   onSubmit: (values: CheckoutFormValues, paymentMethod: "card" | "cash") => void;
 }) {
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash">("card");
@@ -48,6 +50,13 @@ export function CheckoutForm({
       className="space-y-6"
       noValidate
     >
+      {tableNumber && (
+        <div className="flex items-center gap-2 rounded-xl bg-char-900/5 p-3 text-sm font-semibold text-char-800">
+          <span className="rounded-full bg-fire-500 px-2.5 py-1 text-xs text-cream-50">Table {tableNumber}</span>
+          Collect from our trailer outside when it&apos;s ready — we&apos;ll text you.
+        </div>
+      )}
+
       {serverError && (
         <div className="flex items-start gap-2 rounded-xl bg-fire-500/10 p-3 text-sm text-fire-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -73,6 +82,10 @@ export function CheckoutForm({
           <Label htmlFor="phone">Mobile number</Label>
           <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" className="mt-1.5" {...register("phone")} aria-invalid={!!errors.phone} />
           {errors.phone && <p className="mt-1 text-xs text-fire-600">{errors.phone.message}</p>}
+          <p className="mt-1.5 text-xs text-char-400">
+            We&apos;ll text this number to let you know your order&apos;s ready for collection. No marketing messages — standard
+            network rates may apply.
+          </p>
         </div>
         <div className="mt-3">
           <Label htmlFor="email">Email</Label>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { TonightAnnouncement } from "@/components/layout/TonightAnnouncement";
 import { ClubPickupBanner } from "@/components/layout/ClubPickupBanner";
+import { TableNumberCapture } from "@/components/layout/TableNumberCapture";
 import { Footer } from "@/components/layout/Footer";
 import { StickyBasketBar } from "@/components/basket/StickyBasketBar";
 import { ScrollToTopOnNavigate } from "@/components/layout/ScrollToTopOnNavigate";
@@ -26,6 +27,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header business={business} weeklyHours={weeklyHours} specialHours={specialHours} />
       <TonightAnnouncement business={business} />
       <Suspense fallback={null}>
+        <TableNumberCapture />
         <ClubPickupBanner />
       </Suspense>
       <main id="main-content" className="flex-1 pb-24 md:pb-0">
