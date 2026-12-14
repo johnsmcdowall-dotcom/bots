@@ -226,21 +226,46 @@ async function drawTentPanel(
   // for every panel regardless of which half of the sheet it ends up on.
   let y = foldY - 1;
 
-  // The logo sits as its own, clearly separate line — a signature, not
-  // part of the "SCAN TO ORDER" block beneath it. Kept at its original
-  // proportions; only the air around it changed, nudged toward the fold
-  // with noticeably more room before the heading starts.
+  // Logo, then its own small brand lockup directly beneath it — name and
+  // tagline read as a signature under the seal (tightly set, one unit),
+  // not as a second heading competing with "SCAN TO ORDER" below. There is
+  // no table number on this card any more, so the whole composition is
+  // rebalanced around that one brand moment and the one functional moment,
+  // with generous, deliberate air between them.
   const logoSize = 8 * MM;
   d.image(logo, (PAGE_W - logoSize) / 2, y - logoSize, logoSize, logoSize);
-  y -= logoSize + 21;
+  y -= logoSize + 6;
+
+  d.centeredText("PICCOLO PIZZERIA", y, { size: 8.5, font: fonts.display, color: BRAND.black, charSpacing: 1.1 });
+  y -= 6;
+
+  d.centeredText("AUTHENTIC ARTISAN PIZZA", y, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 1.3 });
+  // The generous gap: the brand lockup above and the ordering instructions
+  // below must read as two separate, deliberately spaced moments.
+  y -= 12;
 
   d.centeredText("SCAN TO ORDER", y, { size: 10.5, font: fonts.display, color: BRAND.black, charSpacing: 1.6 });
-  y -= 5;
+  y -= 6.5;
 
-  // One subtle tricolour accent, as a divider — not a frame or a fill.
+  d.centeredText("Scan the QR code to browse our menu and place your order.", y, {
+    size: 4.2,
+    font: fonts.regular,
+    color: BRAND.charSoft,
+    charSpacing: 0.1,
+  });
+  // Clearance below the sentence's own ascenders before the divider starts
+  // — a thin graphic element needs real daylight on both sides of it, not
+  // just a baseline-to-baseline gap.
+  y -= 5.5;
+
+  // One subtle tricolour accent, as a divider — not a frame or a fill. In
+  // its own previous position (directly under the heading) it collided
+  // with the sentence's ascenders once that sentence was added here, so
+  // it now sits in the one spot proven safe across every earlier round:
+  // immediately above the QR, with clear air on both sides.
   const stripeW = 22 * MM;
   d.flagStripe((PAGE_W - stripeW) / 2, y - 0.6, stripeW, 0.6);
-  y -= 0.6 + 1.5;
+  y -= 0.6 + 2.5;
 
   // The QR is the card's one functional element, sized to the 35-40mm
   // "comfortably scannable" range rather than squeezed to fit whatever is
@@ -252,31 +277,26 @@ async function drawTentPanel(
   d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
   const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
-  y = qrY - qrPad - 1.8;
+  y = qrY - qrPad - 3;
 
-  // The table number: the second thing a customer needs at a glance, set
-  // with a touch of tracking to match the rest of the card's type rather
-  // than sitting at plain default spacing.
-  const tableLine = `TABLE ${table}`;
-  d.centeredText(tableLine, y - 10.5, { size: 16.5, font: fonts.display, color: BRAND.black, charSpacing: 0.6 });
-  y -= 10.5 + 3.5;
-
-  // Small print — exactly the four lines asked for, nothing restated or
-  // merged, each lightly tracked like a proper printed menu line rather
-  // than left at default spacing.
-  const footerLines = [
-    "ORDER FROM YOUR TABLE",
-    "PAY ONLINE OR CASH ON COLLECTION",
-    "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.",
-    "COLLECT FROM OUR PIZZA TRAILER OUTSIDE.",
-  ];
+  // Small print — the three operational lines, exactly as given, each
+  // lightly tracked like a proper printed menu line rather than left at
+  // default spacing.
+  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR PIZZA TRAILER OUTSIDE."];
   for (const line of footerLines) {
-    d.centeredText(line, y - 4.4, { size: 4.4, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
-    y -= 4.05;
+    d.centeredText(line, y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
+    y -= 3.95;
   }
-  // Explicit clearance below the last footer line's own descenders (g, y,
-  // the trailing period) so they never sit on top of the trim-edge rule —
-  // the self-check below only ever measured the cursor, not actual ink.
+
+  // The web address: the smallest, quietest line on the card, set apart
+  // from the operational footer above it rather than merged into it.
+  y -= 2;
+  d.centeredText("WEBSITE: PICCOLOPIZZERIA.CO.UK", y - 3.6, { size: 3.6, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.3 });
+  y -= 3.6;
+
+  // Explicit clearance below the last line's own descenders (the trailing
+  // period, the "Y" in PIZZERIA) so they never sit on top of the trim-edge
+  // rule — the self-check below only ever measured the cursor, not ink.
   y -= 2.5;
 
   // Self-check, same purpose as the old poster card's: a future wording or
