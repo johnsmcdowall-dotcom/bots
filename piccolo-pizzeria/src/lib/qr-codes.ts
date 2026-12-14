@@ -224,7 +224,7 @@ async function drawTentPanel(
 
   // Top-down cursor, measured from the fold (this panel's own "top"), same
   // for every panel regardless of which half of the sheet it ends up on.
-  let y = foldY - 2;
+  let y = foldY - 1;
 
   // The logo sits as its own, clearly separate line — a signature, not
   // part of the "SCAN TO ORDER" block beneath it. Kept at its original
@@ -235,40 +235,49 @@ async function drawTentPanel(
   y -= logoSize + 21;
 
   d.centeredText("SCAN TO ORDER", y, { size: 10.5, font: fonts.display, color: BRAND.black, charSpacing: 1.6 });
-  y -= 5.5;
+  y -= 5;
 
   // One subtle tricolour accent, as a divider — not a frame or a fill.
   const stripeW = 22 * MM;
-  d.flagStripe((PAGE_W - stripeW) / 2, y - 0.7, stripeW, 0.7);
-  y -= 0.7 + 2;
+  d.flagStripe((PAGE_W - stripeW) / 2, y - 0.6, stripeW, 0.6);
+  y -= 0.6 + 1.5;
 
   // The QR is the card's one functional element, sized to the 35-40mm
   // "comfortably scannable" range rather than squeezed to fit whatever is
   // left over — everything else above and below is budgeted around it.
   const qrSize = 35 * MM;
-  const qrPad = 1.1 * MM;
+  const qrPad = 1.0 * MM;
   const qrX = (PAGE_W - qrSize) / 2;
   const qrY = y - qrPad - qrSize;
   d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
   const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
-  y = qrY - qrPad - 2.2;
+  y = qrY - qrPad - 1.8;
 
   // The table number: the second thing a customer needs at a glance, set
   // with a touch of tracking to match the rest of the card's type rather
   // than sitting at plain default spacing.
   const tableLine = `TABLE ${table}`;
-  d.centeredText(tableLine, y - 11, { size: 16.5, font: fonts.display, color: BRAND.black, charSpacing: 0.6 });
-  y -= 11 + 5;
+  d.centeredText(tableLine, y - 10.5, { size: 16.5, font: fonts.display, color: BRAND.black, charSpacing: 0.6 });
+  y -= 10.5 + 3.5;
 
-  // Small print — exactly the three lines asked for, nothing restated or
+  // Small print — exactly the four lines asked for, nothing restated or
   // merged, each lightly tracked like a proper printed menu line rather
   // than left at default spacing.
-  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR PIZZA TRAILER OUTSIDE."];
+  const footerLines = [
+    "ORDER FROM YOUR TABLE",
+    "PAY ONLINE OR CASH ON COLLECTION",
+    "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.",
+    "COLLECT FROM OUR PIZZA TRAILER OUTSIDE.",
+  ];
   for (const line of footerLines) {
-    d.centeredText(line, y - 5, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.25 });
-    y -= 5;
+    d.centeredText(line, y - 4.4, { size: 4.4, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
+    y -= 4.05;
   }
+  // Explicit clearance below the last footer line's own descenders (g, y,
+  // the trailing period) so they never sit on top of the trim-edge rule —
+  // the self-check below only ever measured the cursor, not actual ink.
+  y -= 2.5;
 
   // Self-check, same purpose as the old poster card's: a future wording or
   // sizing change that no longer fits this much smaller face fails loudly
