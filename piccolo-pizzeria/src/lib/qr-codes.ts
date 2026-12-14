@@ -264,7 +264,7 @@ async function drawTentPanel(
   // Small print — exactly the three lines asked for, nothing restated or
   // merged, each lightly tracked like a proper printed menu line rather
   // than left at default spacing.
-  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR TRAILER OUTSIDE."];
+  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR PIZZA TRAILER OUTSIDE."];
   for (const line of footerLines) {
     d.centeredText(line, y - 5, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.25 });
     y -= 5;
