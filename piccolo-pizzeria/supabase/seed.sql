@@ -130,7 +130,9 @@ insert into products (id, category_id, slug, name, description, price_minor, ima
   ('33333333-3333-3333-3333-000000000012', '11111111-1111-1111-1111-000000000004', 'franks-redhot', 'Frank''s RedHot Sauce', '', 100, 'placeholder:dips:0', '{vegan,spicy}', '{}', false, false, false, false, 1, false, null),
   ('33333333-3333-3333-3333-000000000013', '11111111-1111-1111-1111-000000000005', 'coca-cola', 'Coca-Cola', '330ml can', 150, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 0, false, null),
   ('33333333-3333-3333-3333-000000000014', '11111111-1111-1111-1111-000000000005', 'diet-coke', 'Diet Coke', '330ml can', 150, 'placeholder:drinks:1', '{vegan}', '{}', false, false, false, false, 1, false, null),
-  ('33333333-3333-3333-3333-000000000015', '11111111-1111-1111-1111-000000000005', 'still-water', 'Still Water', '500ml', 120, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 2, false, null);
+  ('33333333-3333-3333-3333-000000000015', '11111111-1111-1111-1111-000000000005', 'still-water', 'Still Water', '500ml', 120, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 2, false, null),
+  ('33333333-3333-3333-3333-000000000019', '11111111-1111-1111-1111-000000000005', 'san-pellegrino-lemon', 'San Pellegrino Lemon', '330ml can', 250, 'placeholder:drinks:0', '{vegan}', '{}', false, false, false, false, 3, false, null),
+  ('33333333-3333-3333-3333-00000000001a', '11111111-1111-1111-1111-000000000005', 'san-pellegrino-orange', 'San Pellegrino Orange', '330ml can', 250, 'placeholder:drinks:1', '{vegan}', '{}', false, false, false, false, 4, false, null);
 
 insert into product_modifier_groups (product_id, modifier_group_id) values
   ('33333333-3333-3333-3333-000000000001', '22222222-2222-2222-2222-000000000002'),
