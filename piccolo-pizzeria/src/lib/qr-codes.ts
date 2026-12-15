@@ -279,19 +279,22 @@ async function drawTentPanel(
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
   y = qrY - qrPad - 3;
 
-  // Small print — the three operational lines, exactly as given, each
-  // lightly tracked like a proper printed menu line rather than left at
-  // default spacing.
-  const footerLines = ["PAY ONLINE OR CASH ON COLLECTION", "WE'LL TEXT YOU WHEN YOUR ORDER IS READY.", "COLLECT FROM OUR PIZZA TRAILER OUTSIDE."];
-  for (const line of footerLines) {
-    d.centeredText(line, y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
+  // Small print — one tracked caps label (an instruction, reads like
+  // signage) followed by two plain sentences (reassurance, reads like
+  // prose) — matching the exact wording and case given, rather than
+  // forcing every line into the same tracked-caps treatment.
+  d.centeredText("PAY ONLINE OR CASH ON COLLECTION", y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
+  y -= 3.95;
+  const footerSentences = ["We'll text you when your order is ready.", "Collect your pizza from our trailer outside."];
+  for (const line of footerSentences) {
+    d.centeredText(line, y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
     y -= 3.95;
   }
 
   // The web address: the smallest, quietest line on the card, set apart
   // from the operational footer above it rather than merged into it.
   y -= 2;
-  d.centeredText("WEBSITE: PICCOLOPIZZERIA.CO.UK", y - 3.6, { size: 3.6, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.3 });
+  d.centeredText("Website: piccolopizzeria.co.uk", y - 3.6, { size: 3.6, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
   y -= 3.6;
 
   // Explicit clearance below the last line's own descenders (the trailing
