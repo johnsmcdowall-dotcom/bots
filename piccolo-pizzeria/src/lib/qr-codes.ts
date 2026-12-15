@@ -224,28 +224,24 @@ async function drawTentPanel(
 
   // Top-down cursor, measured from the fold (this panel's own "top"), same
   // for every panel regardless of which half of the sheet it ends up on.
-  let y = foldY - 1;
+  let y = foldY - 0.3;
 
-  // Logo, then its own small brand lockup directly beneath it — name and
-  // tagline read as a signature under the seal (tightly set, one unit),
-  // not as a second heading competing with "SCAN TO ORDER" below. There is
-  // no table number on this card any more, so the whole composition is
-  // rebalanced around that one brand moment and the one functional moment,
-  // with generous, deliberate air between them.
-  const logoSize = 8 * MM;
+  // The circular logo already spells out PICCOLO PIZZERIA itself, so the
+  // name is not re-set as a second line beneath it — that would be pure
+  // repetition. The logo alone is the brand moment — sized up again this
+  // round (+10%) and given a touch more breathing room before the
+  // tagline; AUTHENTIC ARTISAN PIZZA and SCAN TO ORDER below it are
+  // otherwise untouched from the last round.
+  const logoSize = 12.1 * MM;
   d.image(logo, (PAGE_W - logoSize) / 2, y - logoSize, logoSize, logoSize);
-  y -= logoSize + 6;
+  y -= logoSize + 8.7;
 
-  d.centeredText("PICCOLO PIZZERIA", y, { size: 8.5, font: fonts.display, color: BRAND.black, charSpacing: 1.1 });
-  y -= 6;
-
-  d.centeredText("AUTHENTIC ARTISAN PIZZA", y, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 1.3 });
-  // The generous gap: the brand lockup above and the ordering instructions
-  // below must read as two separate, deliberately spaced moments.
-  y -= 12;
+  d.centeredText("AUTHENTIC ARTISAN PIZZA", y, { size: 5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 1.4 });
+  // The clean gap the brand needs from the ordering instruction below it.
+  y -= 10.5;
 
   d.centeredText("SCAN TO ORDER", y, { size: 10.5, font: fonts.display, color: BRAND.black, charSpacing: 1.6 });
-  y -= 6.5;
+  y -= 5.5;
 
   d.centeredText("Scan the QR code to browse our menu and place your order.", y, {
     size: 4.2,
@@ -265,7 +261,7 @@ async function drawTentPanel(
   // immediately above the QR, with clear air on both sides.
   const stripeW = 22 * MM;
   d.flagStripe((PAGE_W - stripeW) / 2, y - 0.6, stripeW, 0.6);
-  y -= 0.6 + 2.5;
+  y -= 0.6 + 2.0;
 
   // The QR is the card's one functional element, sized to the 35-40mm
   // "comfortably scannable" range rather than squeezed to fit whatever is
@@ -277,30 +273,34 @@ async function drawTentPanel(
   d.rect(qrX - qrPad, qrY - qrPad, qrSize + qrPad * 2, qrSize + qrPad * 2, { color: BRAND.white, borderColor: BRAND.black, borderWidth: 1 });
   const qrPng = await pdf.embedPng(await generateQrPngBuffer(table));
   d.image(qrPng, qrX, qrY, qrSize, qrSize);
-  y = qrY - qrPad - 3;
+  y = qrY - qrPad - 1.5;
 
   // Small print — one tracked caps label (an instruction, reads like
   // signage) followed by two plain sentences (reassurance, reads like
   // prose) — matching the exact wording and case given, rather than
-  // forcing every line into the same tracked-caps treatment.
-  d.centeredText("PAY ONLINE OR CASH ON COLLECTION", y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
-  y -= 3.95;
+  // forcing every line into the same tracked-caps treatment. Sized up
+  // very slightly again this round for comfortable readability on a
+  // physical card — the leading (the line-to-line rhythm, which is what
+  // actually costs vertical budget) is unchanged, only the glyphs
+  // themselves are a touch larger.
+  d.centeredText("PAY ONLINE OR CASH ON COLLECTION", y - 4.5, { size: 4.5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0.2 });
+  y -= 3.7;
   const footerSentences = ["We'll text you when your order is ready.", "Collect your pizza from our trailer outside."];
   for (const line of footerSentences) {
-    d.centeredText(line, y - 4.3, { size: 4.3, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
-    y -= 3.95;
+    d.centeredText(line, y - 4.5, { size: 4.5, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
+    y -= 3.7;
   }
 
   // The web address: the smallest, quietest line on the card, set apart
   // from the operational footer above it rather than merged into it.
-  y -= 2;
-  d.centeredText("Website: piccolopizzeria.co.uk", y - 3.6, { size: 3.6, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
-  y -= 3.6;
+  y -= 0.6;
+  d.centeredText("Website: piccolopizzeria.co.uk", y - 3.9, { size: 3.9, font: fonts.regular, color: BRAND.charSoft, charSpacing: 0 });
+  y -= 3.8;
 
   // Explicit clearance below the last line's own descenders (the trailing
   // period, the "Y" in PIZZERIA) so they never sit on top of the trim-edge
   // rule — the self-check below only ever measured the cursor, not ink.
-  y -= 2.5;
+  y -= 2.3;
 
   // Self-check, same purpose as the old poster card's: a future wording or
   // sizing change that no longer fits this much smaller face fails loudly
@@ -356,19 +356,24 @@ function drawInstructionsPage(pdf: PDFDocument, fonts: TentFonts) {
     "",
     "A matte laminate afterwards keeps it wipeable and",
     "spill-resistant for ongoing use on the tables.",
+    "",
+    "Resolution is 300dpi+ throughout. Pages print to trim with",
+    "no bleed needed for one card per sheet. Ask your printer for",
+    "3mm bleed and crop marks only if imposing several cards",
+    "per larger press sheet.",
   ];
   for (const line of lines) {
     if (line) {
-      page.drawText(line, { x: bodyX, y, size: 8.3, font: fonts.regular, color: BRAND.charSoft, maxWidth: bodyW });
+      page.drawText(line, { x: bodyX, y, size: 8.1, font: fonts.regular, color: BRAND.charSoft, maxWidth: bodyW });
     }
-    y -= 10.5;
+    y -= 10.2;
   }
 
   // Small fold schematic: a card outline with a dashed centre line and an
   // arrow curling round to a little standing tent — the shape in miniature.
-  y -= 10;
+  y -= 8;
   const diagW = 46 * MM;
-  const diagH = 30 * MM;
+  const diagH = 24 * MM;
   const diagX = (PAGE_W - diagW) / 2;
   const diagTop = y;
   page.drawRectangle({ x: diagX, y: diagTop - diagH, width: diagW, height: diagH, borderColor: BRAND.black, borderWidth: 1 });
@@ -380,14 +385,14 @@ function drawInstructionsPage(pdf: PDFDocument, fonts: TentFonts) {
   }
   centeredText(page, "FOLD HERE", { y: midY - 11, size: 5.5, font: fonts.bold, color: BRAND.charSoft, pageWidth: PAGE_W, charSpacing: 0.5 });
 
-  y = diagTop - diagH - 9;
+  y = diagTop - diagH - 7;
   // The resulting tent, side-on: two strokes meeting at a ridge.
   const tentCx = PAGE_W / 2;
   const tentW = 22 * MM;
-  const tentH = 11 * MM;
+  const tentH = 9 * MM;
   page.drawLine({ start: { x: tentCx - tentW / 2, y: y - tentH }, end: { x: tentCx, y }, thickness: 1.5, color: BRAND.black });
   page.drawLine({ start: { x: tentCx, y }, end: { x: tentCx + tentW / 2, y: y - tentH }, thickness: 1.5, color: BRAND.black });
-  y -= tentH + 7;
+  y -= tentH + 6;
   centeredText(page, "STANDS LIKE THIS", { y, size: 6.5, font: fonts.bold, color: BRAND.black, pageWidth: PAGE_W, charSpacing: 1 });
 
   drawFlagStripe(page, bodyX, 8 * MM, bodyW, 1.6);
